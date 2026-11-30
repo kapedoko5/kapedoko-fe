@@ -3,7 +3,9 @@
     <div class="landing-container landing-hero__grid">
       <div class="landing-hero__copy">
         <p class="landing-hero__eyebrow">
-          <span class="landing-hero__eyebrow-stamp">For laptop people</span>
+          <span class="landing-hero__eyebrow-stamp landing-hero__eyebrow-stamp--work">💻 Deskless workers</span>
+          <span class="landing-hero__eyebrow-stamp landing-hero__eyebrow-stamp--vibe">✨ Vibe hunters</span>
+          <span class="landing-hero__eyebrow-stamp landing-hero__eyebrow-stamp--crew">🎉 Weekend crews</span>
         </p>
         <h1 id="landing-offer">Filter your next brew.</h1>
         <p class="lead">
@@ -90,7 +92,12 @@ const heroVibe = LANDING_FALLBACK_VIBES[0]
 
 .landing-hero__copy { position: relative; min-width: 0; }
 
-.landing-hero__eyebrow { margin: 0 0 var(--space-sm); }
+.landing-hero__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0 0 var(--space-sm);
+}
 
 .landing-hero__eyebrow-stamp {
   display: inline-block;
@@ -101,7 +108,23 @@ const heroVibe = LANDING_FALLBACK_VIBES[0]
   font-size: var(--text-sm);
   font-weight: 700;
   rotate: -2deg;
+  transition: rotate 0.2s ease, translate 0.2s ease;
 }
+
+.landing-hero__eyebrow-stamp--vibe {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  rotate: 2deg;
+}
+
+.landing-hero__eyebrow-stamp--crew {
+  background: var(--color-focus);
+  color: var(--color-paper);
+  rotate: -1deg;
+}
+
+.landing-hero__eyebrow-stamp:hover { rotate: 0deg; translate: 0 -2px; }
 
 .landing-hero__copy .lead { margin-top: var(--space-md); }
 
@@ -217,6 +240,6 @@ const heroVibe = LANDING_FALLBACK_VIBES[0]
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-hero__eyebrow-stamp { rotate: 0deg; }
+  .landing-hero__eyebrow-stamp { rotate: 0deg; transition: none; }
 }
 </style>
