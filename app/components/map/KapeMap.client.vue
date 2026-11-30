@@ -366,7 +366,7 @@ const focusPoint = (point: { lat: number; lng: number }, extraBottom = 0, extraE
   if (!map) return
   const target = map.project([point.lat, point.lng], map.getZoom())
   target.y += extraBottom / 2
-  target.x -= extraEnd / 2
+  target.x += extraEnd / 2
   const latlng = map.unproject(target, map.getZoom())
   map.panTo(latlng, { animate: !prefersReducedMotion() })
 }

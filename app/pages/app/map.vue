@@ -383,9 +383,14 @@ const endPad = computed(() => {
   if (!compact.value && paneOpen.value) return SIDE_PANE_WIDTH_PX + 20
   return 20
 })
-const paneShift = () => compact.value
-  ? { extraBottom: Math.round(window.innerHeight * 0.52), extraEnd: 0 }
-  : { extraBottom: TABBAR_HEIGHT_PX + TABBAR_FLOAT_OFFSET_PX + 16, extraEnd: SIDE_PANE_WIDTH_PX }
+const paneShift = () => {
+  if (compact.value) return { extraBottom: Math.round(window.innerHeight * 0.52), extraEnd: 0 }
+  const live = Number.parseFloat(document.documentElement.style.getPropertyValue('--kd-pane-gutter'))
+  return {
+    extraBottom: TABBAR_HEIGHT_PX + TABBAR_FLOAT_OFFSET_PX + 16,
+    extraEnd: live > 0 ? live : SIDE_PANE_WIDTH_PX,
+  }
+}
 
 const goBack = async () => {
   if (showSuggestions.value) {

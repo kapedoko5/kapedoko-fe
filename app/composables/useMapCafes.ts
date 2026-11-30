@@ -105,7 +105,11 @@ export function useMapCafes() {
         limit: VIEWPORT_FETCH_LIMIT,
       })
       if (seq !== nearbySeq) return
-      const nearby = cafes.filter((cafe) => distanceMeters(origin, cafe) <= SEARCH_RADIUS_M)
+      const nearby = cafes
+        .map((cafe) => ({ cafe, d: distanceMeters(origin, cafe) }))
+        .filter((entry) => entry.d <= SEARCH_RADIUS_M)
+        .sort((a, b) => a.d - b.d)
+        .map((entry) => entry.cafe)
       remember(nearby)
       nearbyCafes.value = nearby
       status.value = 'ready'
