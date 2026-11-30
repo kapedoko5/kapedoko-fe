@@ -98,6 +98,8 @@ describe('app tab paths', () => {
     expect(isForeignSurface('/confirm/path-token')).toBe(true)
     expect(isForeignSurface('/reset-password')).toBe(true)
     expect(isForeignSurface('/reset-password/reset-token')).toBe(true)
+    expect(isForeignSurface('/utils/brand-book')).toBe(true)
+    expect(isForeignSurface('/utils/generate-components')).toBe(true)
     expect(isForeignSurface('/app/profile')).toBe(false)
   })
 

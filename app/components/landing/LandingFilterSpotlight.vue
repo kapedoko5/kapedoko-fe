@@ -8,9 +8,9 @@
   >
     <div class="landing-container landing-filter__grid">
       <div class="landing-filter__copy">
-        <h2 id="landing-filter-title">No socket? No sale.</h2>
+        <h2 id="landing-filter-title">Plug in. Stay a while.</h2>
         <p class="lead">
-          Stamp WiFi and Plugs, and the shelf keeps only cafes you can actually open a laptop in. Same filters as the app.
+          Stamp WiFi and Plugs, and the shelf shows the cafes ready for your laptop and a long afternoon. Same filters as the app.
         </p>
 
         <div class="landing-filter__chips" role="group" aria-label="Sample filters">

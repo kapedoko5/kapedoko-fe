@@ -85,6 +85,10 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    // Internal marketing tools (brand book, component generator): reachable by link, kept out of search results.
+    "/utils/**": {
+      headers: { "x-robots-tag": "noindex, nofollow" },
+    },
     "/favicon.ico": {
       headers: {
         "content-type": "image/x-icon",
