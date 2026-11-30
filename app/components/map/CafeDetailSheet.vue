@@ -15,6 +15,7 @@
     <div class="cafe-sheet" :style="sheetThemeStyle">
       <CafeDetailContent
         v-if="cafe"
+        :key="cafe.id"
         :cafe="cafe"
         variant="sheet"
         :show-close="!compact"
@@ -70,6 +71,9 @@ const bindScroller = () => {
   scroller?.addEventListener('pointerdown', stop)
 }
 watch(() => props.cafe, () => nextTick(bindScroller))
+watch(() => props.cafe?.id, () => nextTick(() => {
+  document.querySelector<HTMLElement>('ion-modal.cafe-detail-modal .cafe-detail__scroll')?.scrollTo({ top: 0 })
+}))
 onBeforeUnmount(() => { scroller?.removeEventListener('touchstart', stop); scroller?.removeEventListener('pointerdown', stop) })
 const onPresent = () => { bindScroller(); emit('present') }
 const onClose = () => {
