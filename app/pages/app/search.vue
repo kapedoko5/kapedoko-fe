@@ -480,6 +480,8 @@ onMounted(() => {
 .search-results {
   display: grid;
   grid-template-columns: 1fr;
+  /* Rows hug their content; without this a lone result stretches to fill the screen. */
+  align-content: start;
   flex: 1 1 auto;
   gap: 12px;
   padding: 0 20px 12px;
