@@ -23,6 +23,13 @@ import LandingHowItWorks from '~/components/landing/LandingHowItWorks.vue'
 import LandingProof from '~/components/landing/LandingProof.vue'
 import LandingVibeSpotlight from '~/components/landing/LandingVibeSpotlight.vue'
 
+useSeoMeta({
+  ogTitle: 'KapeDoko — Filter your next brew',
+  ogDescription: 'Filter Philippine cafes by WiFi, power outlets, hours, and vibe, then open the map.',
+  ogType: 'website',
+  twitterCard: 'summary_large_image',
+})
+
 useHead({
   title: 'KapeDoko — Filter your next brew',
   meta: [

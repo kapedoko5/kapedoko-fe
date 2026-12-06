@@ -75,6 +75,28 @@ const status = ref<'loading' | 'ready' | 'missing' | 'error'>('loading')
 
 const shopId = computed(() => resolveShopId())
 const heading = computed(() => cafe.value?.name || 'Cafe details')
+
+useHead(() => {
+  const name = cafe.value?.name
+  const where = cafe.value?.address
+  const title = name ? `${name} — WiFi, outlets & hours | KapeDoko` : 'Cafe details | KapeDoko'
+  const description = name
+    ? `${name}${where ? ` at ${where}` : ''}: check WiFi, power outlets, opening hours and reviews on KapeDoko.`
+    : 'Cafe details on KapeDoko.'
+  return {
+    title,
+    meta: [
+      { name: 'description', content: description },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+      { property: 'og:type', content: 'website' },
+      ...(status.value === 'missing' || status.value === 'error'
+        ? [{ name: 'robots', content: 'noindex' }]
+        : []),
+    ],
+  }
+})
+
 const pageThemeStyle = computed(() => cafeThemeStyle(
   cafe.value?.themeButtonHex,
   cafe.value?.themeTextHex,

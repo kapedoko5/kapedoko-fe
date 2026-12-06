@@ -85,6 +85,22 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    // Cafe detail URLs stay indexable; account and staff surfaces never are.
+    "/admin/**": { headers: { "x-robots-tag": "noindex, nofollow" } },
+    "/owner/**": { headers: { "x-robots-tag": "noindex, nofollow" } },
+    "/login": { headers: { "x-robots-tag": "noindex" } },
+    "/register": { headers: { "x-robots-tag": "noindex" } },
+    "/forgot-password": { headers: { "x-robots-tag": "noindex" } },
+    "/reset-password/**": { headers: { "x-robots-tag": "noindex" } },
+    "/confirm/**": { headers: { "x-robots-tag": "noindex" } },
+    "/app/profile": { headers: { "x-robots-tag": "noindex" } },
+    "/app/favorites": { headers: { "x-robots-tag": "noindex" } },
+    "/app/submit-cafe": { headers: { "x-robots-tag": "noindex" } },
+    "/app/onboarding": { headers: { "x-robots-tag": "noindex" } },
+    "/app/cafes/*/review": { headers: { "x-robots-tag": "noindex" } },
+    "/app/cafes/*/check-in": { headers: { "x-robots-tag": "noindex" } },
+    "/app/cafes/*/claim": { headers: { "x-robots-tag": "noindex" } },
+    "/app/cafes/*/edit": { headers: { "x-robots-tag": "noindex" } },
     // Internal marketing tools (brand book, component generator): reachable by link, kept out of search results.
     "/utils/**": {
       headers: { "x-robots-tag": "noindex, nofollow" },
@@ -121,6 +137,7 @@ export default defineNuxtConfig({
     postgresUrl: env("POSTGRES_URL"),
     public: {
       environment: isStaging ? "staging" : "production",
+      siteUrl: (process.env.NUXT_PUBLIC_SITE_URL || "https://kapedoko.com").replace(/\/$/, ""),
       mapTiles: {
         url:
           process.env.NUXT_PUBLIC_MAP_TILE_URL ||
