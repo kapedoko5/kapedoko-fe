@@ -94,6 +94,28 @@ useHead(() => {
         ? [{ name: 'robots', content: 'noindex' }]
         : []),
     ],
+    link: cafe.value
+      ? [{ rel: 'canonical', href: `${config.public.siteUrl}/app/cafes/${cafe.value.id}` }]
+      : [],
+    script: cafe.value
+      ? [{
+          type: 'application/ld+json',
+          innerHTML: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'CafeOrCoffeeShop',
+            name: cafe.value.name,
+            address: cafe.value.address,
+            image: cafe.value.image || undefined,
+            telephone: cafe.value.phone || undefined,
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: cafe.value.lat,
+              longitude: cafe.value.lng,
+            },
+            url: `${config.public.siteUrl}/app/cafes/${cafe.value.id}`,
+          }),
+        }]
+      : [],
   }
 })
 

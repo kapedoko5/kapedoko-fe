@@ -13,6 +13,12 @@ export default defineNuxtConfig({
     head: {
       title: "KapeDoko",
       meta: [
+        {
+          name: "description",
+          content: "Filter Philippine cafes by WiFi, power outlets, hours, and vibe, then open the map. No account needed to browse.",
+        },
+        { property: "og:site_name", content: "KapeDoko" },
+        { property: "og:type", content: "website" },
         { name: "theme-color", content: "#1F6F6B" },
         { name: "viewport", content: "viewport-fit=cover, width=device-width, initial-scale=1" },
       ],
