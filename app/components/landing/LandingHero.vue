@@ -1,5 +1,20 @@
 <template>
-  <section id="top" class="landing-hero" aria-labelledby="landing-offer">
+  <section id="top" class="landing-hero" :class="{ 'is-video': videoReady }" aria-labelledby="landing-offer">
+    <div v-if="videoOn" class="landing-hero__bg" :class="{ 'is-ready': videoReady }" aria-hidden="true">
+      <video
+        class="landing-hero__video"
+        :src="HERO_VIDEO_SRC"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        tabindex="-1"
+        @canplay="onCanPlay"
+        @error="dropVideo"
+      />
+      <div class="landing-hero__tint" />
+    </div>
     <div class="landing-container landing-hero__grid">
       <div class="landing-hero__copy">
         <p class="landing-hero__eyebrow">
@@ -72,15 +87,113 @@ import LandingSticker from '~/components/landing/LandingSticker.vue'
 import DoodleArrow from '~/components/landing/doodles/DoodleArrow.vue'
 import { LANDING_FALLBACK_VIBES, LANDING_SAMPLE_CAFES } from '~/data/landing-samples'
 
+// Background video with a brand-green tint. If it cannot load (or the visitor prefers
+// reduced motion) the hero stays exactly as the plain paper version.
+const HERO_VIDEO_SRC = 'https://public.kapedoko.com/video/kapedoko-hero-bg-vid.mp4'
+const VIDEO_TIMEOUT_MS = 6000
+
+const videoOn = ref(false)
+const videoReady = ref(false)
+// Tells the header it is sitting on the video so it can go see-through.
+const heroVideo = useState('landing-hero-video', () => false)
+watch(videoReady, (ready) => { heroVideo.value = ready })
+let videoTimer: ReturnType<typeof setTimeout> | null = null
+
+const dropVideo = () => {
+  videoOn.value = false
+  videoReady.value = false
+  if (videoTimer) clearTimeout(videoTimer)
+  videoTimer = null
+}
+
+const onCanPlay = () => {
+  videoReady.value = true
+  if (videoTimer) clearTimeout(videoTimer)
+  videoTimer = null
+}
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  videoOn.value = true
+  videoTimer = setTimeout(() => {
+    if (!videoReady.value) dropVideo()
+  }, VIDEO_TIMEOUT_MS)
+})
+
+onBeforeUnmount(() => {
+  heroVideo.value = false
+  if (videoTimer) clearTimeout(videoTimer)
+})
+
 const phoneCafes = LANDING_SAMPLE_CAFES.filter((cafe) => cafe.wifi === true).slice(0, 3)
 const heroVibe = LANDING_FALLBACK_VIBES[0]
 </script>
 
 <style scoped>
 .landing-hero {
-  padding-block: var(--space-lg) var(--space-2xl);
+  position: relative;
+  isolation: isolate;
+  padding-block: calc(var(--landing-header-height) + var(--space-lg)) var(--space-2xl);
   scroll-margin-top: var(--landing-header-height);
   overflow-x: clip;
+}
+
+.landing-hero__bg {
+  position: absolute;
+  /* Reach up behind the header: it is a few px taller than its token, which left a paper line. */
+  inset: -80px 0 0 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.landing-hero__bg.is-ready { opacity: 1; }
+
+.landing-hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing-hero__tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-focus) 80%, transparent),
+    color-mix(in srgb, var(--color-focus) 92%, transparent)
+  );
+}
+
+/* Light type on the green tint. Only applies once the video is actually playing. */
+.landing-hero.is-video h1,
+.landing-hero.is-video .lead,
+.landing-hero.is-video .landing-hero__arrow {
+  color: var(--color-paper);
+}
+
+.landing-hero.is-video .landing-hero__eyebrow-stamp--work {
+  border-color: var(--color-paper);
+  color: var(--color-paper);
+}
+
+.landing-hero.is-video .landing-hero__eyebrow-stamp--crew {
+  background: var(--color-paper);
+  color: var(--color-focus);
+}
+
+.landing-hero.is-video .landing-hero__sign-in { color: var(--color-paper); }
+.landing-hero.is-video .landing-hero__sign-in:hover { color: var(--color-accent); }
+.landing-hero.is-video .landing-hero__sign-in:focus-visible { outline-color: var(--color-paper); }
+
+/* White strokes on the sticker chips so they stand off the green. */
+.landing-hero.is-video .hero-sticker.landing-sticker { border-color: #fff; }
+.landing-hero.is-video .hero-sticker.landing-sticker::after {
+  border-top-color: #fff;
+  border-left-color: #fff;
 }
 
 .landing-hero__grid {
@@ -221,7 +334,7 @@ const heroVibe = LANDING_FALLBACK_VIBES[0]
 
 @media (min-width: 840px) {
   .landing-hero {
-    padding-block: var(--space-2xl) var(--space-3xl);
+    padding-block: calc(var(--landing-header-height) + var(--space-2xl)) var(--space-3xl);
   }
 
   .landing-hero__grid {
@@ -240,6 +353,7 @@ const heroVibe = LANDING_FALLBACK_VIBES[0]
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-hero__bg { transition: none; }
   .landing-hero__eyebrow-stamp { rotate: 0deg; transition: none; }
 }
 </style>
