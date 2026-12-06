@@ -98,3 +98,38 @@ html:has(nav.app-tabbar) .onboarding-step {
     transition: none;
   }
 }
+
+.onboarding-step__stage {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.onboarding-step__stage::-webkit-scrollbar {
+  display: none;
+}
+
+.onboarding-step__kicker {
+  margin: 0;
+  color: var(--kd-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.onboarding-step__title {
+  margin: 4px 0 0;
+  color: var(--kd-ink);
+  font-size: 1.325rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.onboarding-step__note {
+  margin: 8px 0 0;
+  color: var(--kd-ink-50);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}

@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences'
 
 export const ONBOARDING_KEY = 'kapedoko-onboarding-done'
 export const ONBOARDING_DONE_VALUE = '1'
+export const ONBOARDING_STEP_COUNT = 3
 
 function isBrowser(): boolean {
   return typeof window !== 'undefined'

@@ -10,28 +10,34 @@
             tabindex="0"
             role="region"
             aria-roledescription="carousel"
-            :aria-label="`Onboarding, step ${activeStep + 1} of 3`"
+            :aria-label="`Onboarding, step ${activeStep + 1} of ${STEP_COUNT}`"
             @scroll.passive="onScroll"
             @keydown="onKeydown"
           >
             <OnboardingStep1
               class="onboarding__slide"
               :active-step="activeStep"
+              :earned="earned"
               :inert="activeStep !== 0"
+              @earn="earn(0)"
               @next="goTo(1)"
               @go-to="goTo"
             />
             <OnboardingStep2
               class="onboarding__slide"
               :active-step="activeStep"
+              :earned="earned"
               :inert="activeStep !== 1"
+              @earn="earn(1)"
               @next="goTo(2)"
               @go-to="goTo"
             />
             <OnboardingStep3
               class="onboarding__slide"
               :active-step="activeStep"
+              :earned="earned"
               :inert="activeStep !== 2"
+              @earn="earn(2)"
               @complete="finish"
               @go-to="goTo"
             />
@@ -47,13 +53,17 @@ import { useIonRouter } from '@ionic/vue'
 import OnboardingStep1 from '~/components/onboarding/OnboardingStep1.vue'
 import OnboardingStep2 from '~/components/onboarding/OnboardingStep2.vue'
 import OnboardingStep3 from '~/components/onboarding/OnboardingStep3.vue'
-import { markOnboardingDone } from '~/utils/onboarding'
+import { ONBOARDING_STEP_COUNT, markOnboardingDone } from '~/utils/onboarding'
 
 const ionRouter = useIonRouter()
-const STEP_COUNT = 3
+const STEP_COUNT = ONBOARDING_STEP_COUNT
 
 const shellRef = ref<HTMLElement | null>(null)
 const activeStep = ref(0)
+const earned = ref<boolean[]>(Array.from({ length: STEP_COUNT }, () => false))
+const earn = (index: number) => {
+  earned.value[index] = true
+}
 
 const { reveal: revealAppTabBar } = useAppTabBar('hide')
 
