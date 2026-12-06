@@ -68,10 +68,21 @@
                 Try again
               </button>
             </p>
-            <p v-else-if="pagedCafes.length === 0 && !hasMoreCafes" class="search-empty">
-              <Coffee :size="18" :stroke-width="2.25" aria-hidden="true" />
-              <span>{{ emptyCopy }}</span>
-            </p>
+            <div v-else-if="pagedCafes.length === 0 && !hasMoreCafes" class="search-none">
+              <span class="search-none__mark" aria-hidden="true">
+                <Coffee :size="28" :stroke-width="2.25" />
+              </span>
+              <p class="search-none__title">{{ emptyTitle }}</p>
+              <p class="search-none__hint">{{ emptyHint }}</p>
+              <div v-if="hasQuery || activeFilter !== 'near'" class="search-none__actions">
+                <button v-if="hasQuery" type="button" class="search-none__btn" @click="clearSearch">
+                  Clear search
+                </button>
+                <button v-if="activeFilter !== 'near'" type="button" class="search-none__btn" @click="setFilter('near')">
+                  Show Near You
+                </button>
+              </div>
+            </div>
             <template v-else>
               <CafeCard
                 v-for="(cafe, index) in pagedCafes"
@@ -165,8 +176,8 @@ const readQueryParam = (value: unknown) => {
 
 const queryFromLocation = () => {
   if (import.meta.client) {
-    const fromWindow = new URLSearchParams(window.location.search).get('q')
-    if (fromWindow) return fromWindow
+    // In the browser the live URL is the truth; a cleared search must stay cleared.
+    return new URLSearchParams(window.location.search).get('q') ?? ''
   }
 
   try {
@@ -256,16 +267,24 @@ const resultAnnouncement = computed(() => {
   return shown === 1 ? '1 coffee shop found.' : `${shown} coffee shops found.`
 })
 
-const emptyCopy = computed(() => {
-  const hasQuery = submittedQuery.value.trim().length > 0
-  if (hasQuery) {
-    return 'No coffee shops match that search. Try another name or clear a filter.'
-  }
+const hasQuery = computed(() => submittedQuery.value.trim().length > 0)
+
+const emptyTitle = computed(() => {
+  if (hasQuery.value) return `No shops match “${submittedQuery.value.trim()}”`
   const known = cafeTotal.value ?? pagedCafes.value.length
-  return known === 0
-    ? 'No coffee shops yet.'
-    : 'No coffee shops match that filter. Try another filter.'
+  return known === 0 ? 'No coffee shops yet' : 'Nothing under this filter'
 })
+
+const emptyHint = computed(() => {
+  if (hasQuery.value) return 'Check the spelling, try another name or area, or clear a filter.'
+  const known = cafeTotal.value ?? pagedCafes.value.length
+  return known === 0 ? 'Shops show up here once they are approved.' : 'Try another filter to see more shops.'
+})
+
+const clearSearch = async () => {
+  query.value = ''
+  await submitSearch()
+}
 
 const submitSearch = async () => {
   const next = query.value.trim()
@@ -508,6 +527,77 @@ onMounted(() => {
   font-weight: 400;
   line-height: 1.3;
   text-align: left;
+}
+
+.search-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  gap: 6px;
+  padding: 40px 12px 24px;
+  text-align: center;
+}
+
+.search-none__mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--kd-ink) 40%, transparent);
+  border-radius: 50%;
+  background: var(--kd-stock);
+  color: var(--kd-accent);
+  rotate: -4deg;
+}
+
+.search-none__title {
+  margin: 0;
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+  color: var(--kd-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.search-none__hint {
+  margin: 0;
+  max-width: 18rem;
+  color: var(--kd-ink-50);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.search-none__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.search-none__btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 34%, transparent);
+  border-radius: 16px;
+  background: var(--kd-stock);
+  color: var(--kd-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.search-none__btn:active { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--kd-ink) 22%, transparent); }
+.search-none__btn:focus-visible { outline: 2px solid var(--kd-primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .search-none__mark { rotate: 0deg; }
 }
 
 .search-retry {
