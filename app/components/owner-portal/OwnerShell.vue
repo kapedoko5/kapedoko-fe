@@ -23,18 +23,25 @@
           </button>
         </div>
         <nav aria-label="Owner desk">
+          <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
           <NuxtLink
             v-for="item in items"
             :key="item.id"
+            v-slot="{ href }"
             :to="item.href"
-            class="owner-shell__link"
-            :class="{ 'is-active': active === item.id }"
-            :aria-current="active === item.id ? 'page' : undefined"
-            @click.prevent="go(item.href)"
+            custom
           >
-            <span class="owner-shell__link-mark" aria-hidden="true" />
-            {{ item.label }}
-            <span v-if="item.id === 'claims' && claimCount > 0" class="owner-shell__badge">{{ claimCount }}</span>
+            <a
+              :href="href"
+              class="owner-shell__link"
+              :class="{ 'is-active': active === item.id }"
+              :aria-current="active === item.id ? 'page' : undefined"
+              @click.prevent="go(item.href)"
+            >
+              <span class="owner-shell__link-mark" aria-hidden="true" />
+              {{ item.label }}
+              <span v-if="item.id === 'claims' && claimCount > 0" class="owner-shell__badge">{{ claimCount }}</span>
+            </a>
           </NuxtLink>
         </nav>
         <button type="button" class="owner-shell__signout" :disabled="signingOut" @click="onSignOut">
@@ -99,6 +106,7 @@ import OwnerConfirmHost from '~/components/owner-portal/OwnerConfirmHost.vue'
 import OwnerToastStack from '~/components/owner-portal/OwnerToastStack.vue'
 import { isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
 import { OWNER_NAV, ownerBackNav, ownerNavIdFromPath, settleOwnerIonPages } from '~/utils/owner-nav'
+import { PORTAL_PAGE_PATH_ATTR, portalNavGate } from '~/utils/portal-nav'
 import { ownerForbiddenCopy } from '~/utils/owner-portal'
 
 const props = withDefaults(
@@ -130,7 +138,13 @@ const claimFeedbackHost = () => {
   feedbackHostId.value = feedbackOwnerId
 }
 const isFeedbackHost = computed(() => feedbackHostId.value === feedbackOwnerId)
-const ownedPath = route.path
+const router = useRouter()
+const browserPath = () => (
+  import.meta.client ? `${window.location.pathname}${window.location.hash}` : ''
+)
+/** Nuxt's route lags behind Ionic navigations; the URL is already this page's path at setup. */
+const livePath = (path = route.path) => resolveAppPath(path, browserPath()) || path
+const ownedPath = livePath()
 const pendingPath = useState<string | null>('kd-owner-nav-path', () => null)
 const items = OWNER_NAV
 const active = computed(() => ownerNavIdFromPath(pendingPath.value || route.path))
@@ -146,10 +160,6 @@ const hideOwnedPage = () => {
   page.classList.add('ion-page-hidden')
   page.setAttribute('aria-hidden', 'true')
 }
-
-const browserPath = () => (
-  import.meta.client ? `${window.location.pathname}${window.location.hash}` : ''
-)
 
 const backNav = computed(() => {
   const label = props.backLabel?.trim()
@@ -173,13 +183,20 @@ const onKeydown = (event: KeyboardEvent) => {
 const go = async (href: string) => {
   pendingPath.value = href
   navOpen.value = false
-  const here = resolveAppPath(route.path, browserPath())
-  if (isSameAppPath(here, href)) return
+  if (isSameAppPath(livePath(), href)) return
+  // A double-click lands here twice while the owner middleware is still awaiting the network.
+  const ticket = portalNavGate.begin(href)
+  if (ticket === null) return
+  let failure: unknown
   try {
-    await navigateTo(href)
+    // router.push, not navigateTo: navigateTo returns without navigating while another
+    // navigation's middleware is running, which would drop a click on a different item.
+    failure = await router.push(href)
   } finally {
-    if (import.meta.client) requestAnimationFrame(settleOwnerPages)
+    portalNavGate.end(ticket)
   }
+  // A cancelled push was replaced by a newer one, which settles for itself.
+  if (!failure && import.meta.client) requestAnimationFrame(settleOwnerPages)
 }
 
 const backToApp = async () => {
@@ -202,6 +219,7 @@ const onSignOut = async () => {
 }
 
 onMounted(() => {
+  shellEl.value?.closest('.ion-page')?.setAttribute(PORTAL_PAGE_PATH_ATTR, ownedPath)
   claimFeedbackHost()
   onResize()
   window.addEventListener('resize', onResize)
@@ -217,7 +235,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
-watch(() => route.path, (path) => {
+watch(() => route.path, (routePath) => {
+  // Nuxt's route only catches up on some navigations (e.g. a repeat click on the
+  // current item), so compare against the URL, never the stale route.
+  const path = livePath(routePath)
   if (pendingPath.value && ownerNavIdFromPath(path) === ownerNavIdFromPath(pendingPath.value)) {
     pendingPath.value = null
   }

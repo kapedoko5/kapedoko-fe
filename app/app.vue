@@ -29,7 +29,7 @@ const isLoading = useState('kd-splash-loading', () => true)
 
 const skipSplash = computed(() => {
   if (Capacitor.isNativePlatform()) return false
-  return isLandingPath(route.path) || isForeignSurface(route.path)
+  return isLandingPath(route.path) || isForeignSurface(route.path) || route.meta.skipSplash === true
 })
 const showAppTabs = computed(() => !isLoading.value && tabBarVisible.value && !tabsLocked.value)
 

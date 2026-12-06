@@ -23,20 +23,27 @@
           </button>
         </div>
         <nav aria-label="Admin">
+          <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
           <NuxtLink
             v-for="item in items"
             :key="item.id"
+            v-slot="{ href }"
             :to="item.href"
-            class="admin-shell__link"
-            :class="{ 'is-active': active === item.id }"
-            :aria-current="active === item.id ? 'page' : undefined"
-            @click.prevent="go(item.href)"
+            custom
           >
-            <span class="admin-shell__link-mark" aria-hidden="true" />
-            {{ item.label }}
-            <span v-if="item.id === 'requests' && pendingCount > 0" class="admin-shell__badge">{{ pendingCount }}</span>
-            <span v-if="item.id === 'claims' && claimCount > 0" class="admin-shell__badge">{{ claimCount }}</span>
-            <span v-if="item.id === 'verifications' && proofCount > 0" class="admin-shell__badge">{{ proofCount }}</span>
+            <a
+              :href="href"
+              class="admin-shell__link"
+              :class="{ 'is-active': active === item.id }"
+              :aria-current="active === item.id ? 'page' : undefined"
+              @click.prevent="go(item.href)"
+            >
+              <span class="admin-shell__link-mark" aria-hidden="true" />
+              {{ item.label }}
+              <span v-if="item.id === 'requests' && pendingCount > 0" class="admin-shell__badge">{{ pendingCount }}</span>
+              <span v-if="item.id === 'claims' && claimCount > 0" class="admin-shell__badge">{{ claimCount }}</span>
+              <span v-if="item.id === 'verifications' && proofCount > 0" class="admin-shell__badge">{{ proofCount }}</span>
+            </a>
           </NuxtLink>
         </nav>
         <button type="button" class="admin-shell__signout" :disabled="signingOut" @click="onSignOut">
@@ -101,6 +108,7 @@ import AdminConfirmHost from '~/components/admin/AdminConfirmHost.vue'
 import AdminToastStack from '~/components/admin/AdminToastStack.vue'
 import { adminBackNav, adminNavIdFromPath, staffNav } from '~/utils/admin-nav'
 import { isForeignSurface, isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
+import { PORTAL_PAGE_PATH_ATTR, portalNavGate, settlePortalIonPages } from '~/utils/portal-nav'
 import { EXPANDED_MIN_PX } from '~/utils/viewport-layout'
 
 const props = withDefaults(
@@ -145,7 +153,13 @@ const claimFeedbackHost = () => {
   feedbackHostId.value = feedbackOwnerId
 }
 const isFeedbackHost = computed(() => feedbackHostId.value === feedbackOwnerId)
-const ownedPath = route.path
+const router = useRouter()
+const browserPath = () => (
+  import.meta.client ? `${window.location.pathname}${window.location.hash}` : ''
+)
+/** Nuxt's route lags behind Ionic navigations; the URL is already this page's path at setup. */
+const livePath = (path = route.path) => resolveAppPath(path, browserPath()) || path
+const ownedPath = livePath()
 const pendingPath = useState<string | null>('kd-admin-nav-path', () => null)
 const items = computed(() => staffNav(props.navRole))
 const active = computed(() => adminNavIdFromPath(pendingPath.value || route.path))
@@ -159,10 +173,6 @@ const hideOwnedPage = () => {
   page.setAttribute('aria-hidden', 'true')
 }
 
-const browserPath = () => (
-  import.meta.client ? `${window.location.pathname}${window.location.hash}` : ''
-)
-
 const backNav = computed(() => {
   const label = props.backLabel?.trim()
   if (props.backTo) return { to: props.backTo, label: label || 'Back' }
@@ -170,22 +180,6 @@ const backNav = computed(() => {
   if (!auto) return null
   return label ? { ...auto, label } : auto
 })
-
-const settleAdminPages = () => {
-  const pages = [...document.querySelectorAll('ion-router-outlet .ion-page')]
-  if (pages.length < 2) return
-  pages.forEach((page, index) => {
-    const top = index === pages.length - 1
-    page.classList.toggle('ion-page-hidden', !top)
-    if (top) {
-      page.classList.remove('ion-page-invisible')
-      page.removeAttribute('aria-hidden')
-    }
-    else {
-      page.setAttribute('aria-hidden', 'true')
-    }
-  })
-}
 
 const onResize = () => {
   desktop.value = window.innerWidth >= EXPANDED_MIN_PX
@@ -199,17 +193,25 @@ const onKeydown = (event: KeyboardEvent) => {
 const go = async (href: string) => {
   pendingPath.value = href
   navOpen.value = false
-  const here = resolveAppPath(route.path, browserPath())
-  if (isSameAppPath(here, href)) return
+  if (isSameAppPath(livePath(), href)) return
+  // A double-click lands here twice while the admin middleware is still awaiting the network.
+  const ticket = portalNavGate.begin(href)
+  if (ticket === null) return
+  let failure: unknown
   try {
-    await navigateTo(href)
+    // router.push, not navigateTo: navigateTo returns without navigating while another
+    // navigation's middleware is running, which would drop a click on a different item.
+    failure = await router.push(href)
   }
   finally {
-    if (import.meta.client) requestAnimationFrame(settleAdminPages)
+    portalNavGate.end(ticket)
   }
+  // A cancelled push was replaced by a newer one, which settles for itself.
+  if (!failure && import.meta.client) requestAnimationFrame(settlePortalIonPages)
 }
 
 onMounted(() => {
+  shellEl.value?.closest('.ion-page')?.setAttribute(PORTAL_PAGE_PATH_ATTR, ownedPath)
   claimFeedbackHost()
   onResize()
   window.addEventListener('resize', onResize)
@@ -247,7 +249,10 @@ const onSignOut = async () => {
   }
 }
 
-watch(() => route.path, (path) => {
+watch(() => route.path, (routePath) => {
+  // Nuxt's route only catches up on some navigations (e.g. a repeat click on the
+  // current item), so compare against the URL, never the stale route.
+  const path = livePath(routePath)
   if (pendingPath.value && adminNavIdFromPath(path) === adminNavIdFromPath(pendingPath.value)) {
     pendingPath.value = null
   }

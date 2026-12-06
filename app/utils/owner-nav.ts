@@ -1,4 +1,5 @@
 import { isShopId } from './approved-shops'
+import { settlePortalIonPages } from './portal-nav'
 
 export const OWNER_NAV = [
   { id: 'desk', label: 'Desk', href: '/owner' },
@@ -62,21 +63,9 @@ export function ownerCafeVerifyPath(shopId: string): string {
   return isShopId(shopId) ? `/owner/cafes/${shopId}/verify` : '/owner/cafes'
 }
 
-/** Keep the top Ionic page visible after owner-desk navigations. */
+/** Keep the Ionic page for the current URL visible after owner-desk navigations. */
 export function settleOwnerIonPages() {
-  if (typeof document === 'undefined') return
-  const pages = [...document.querySelectorAll('ion-router-outlet .ion-page')]
-  if (pages.length < 2) return
-  pages.forEach((page, index) => {
-    const top = index === pages.length - 1
-    page.classList.toggle('ion-page-hidden', !top)
-    if (top) {
-      page.classList.remove('ion-page-invisible')
-      page.removeAttribute('aria-hidden')
-    } else {
-      page.setAttribute('aria-hidden', 'true')
-    }
-  })
+  settlePortalIonPages()
 }
 
 export function padOwnerDatePart(value: number): string {
