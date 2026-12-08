@@ -423,6 +423,17 @@ onMounted(() => {
   -webkit-appearance: none;
 }
 
+.search-hint {
+  margin: 0;
+  padding: 10px 20px 0;
+  background: #f2f2f2;
+  color: color-mix(in srgb, var(--kd-ink) 68%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
 .search-filters {
   display: flex;
   gap: 8px;
