@@ -298,6 +298,14 @@
               <h3>{{ shop.name }}</h3>
               <p>{{ statusCopy(shop) }}</p>
             </article>
+            <NuxtLink
+              v-if="shopsStatus !== 'loading' && shopsStatus !== 'error'"
+              to="/app/submit-cafe"
+              class="profile__primary profile__wide"
+            >
+              <Plus :size="18" :stroke-width="2.5" aria-hidden="true" />
+              Add a cafe
+            </NuxtLink>
           </section>
 
           <button type="button" class="profile__quiet" :disabled="signingOut" @click="onSignOut">
@@ -312,7 +320,7 @@
 
 <script lang="ts" setup>
 import { onIonViewDidEnter, onIonViewWillEnter } from '@ionic/vue'
-import { Bell, LocateOff, Map as MapIcon, MapPinned } from 'lucide-vue-next'
+import { Bell, LocateOff, Map as MapIcon, MapPinned, Plus } from 'lucide-vue-next'
 import NearbyRadiusMap from '~/components/map/NearbyRadiusMap.client.vue'
 import type { ProfileRole, ShopRow } from '~/types/shop'
 import { displayNameFromAuthUser } from '~/utils/auth'
