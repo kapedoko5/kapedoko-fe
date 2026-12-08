@@ -8,13 +8,16 @@
             <p class="home-chrome__hello">{{ greeting }}</p>
             <p v-if="firstName" class="home-chrome__name">{{ firstName }}</p>
           </div>
-          <img
-            src="/assets/kapedoko-horizontal-text_dark.png"
-            alt="kapé DOKO"
-            width="168"
-            height="36"
-            class="home-chrome__wordmark"
-          />
+          <div class="home-chrome__end">
+            <img
+              src="/assets/kapedoko-horizontal-text_dark.png"
+              alt="kapé DOKO"
+              width="168"
+              height="36"
+              class="home-chrome__wordmark"
+            />
+            <NotificationBell />
+          </div>
         </header>
 
           <form class="home-search" @submit.prevent="submitSearch">
@@ -312,6 +315,7 @@ import { Capacitor } from '@capacitor/core'
 import { onIonViewDidLeave, onIonViewWillEnter } from '@ionic/vue'
 import { BatteryCharging, CircleAlert, Coffee, Flame, Hourglass, Navigation, Plug, Plus, RefreshCw, Search, Wifi, Zap } from 'lucide-vue-next'
 import AppDetailPane from '~/components/AppDetailPane.vue'
+import NotificationBell from '~/components/notifications/NotificationBell.vue'
 import CafeCard from '~/components/cafe/CafeCard.vue'
 import CafeDetailContent from '~/components/cafe/CafeDetailContent.vue'
 import EventDetailContent from '~/components/event/EventDetailContent.vue'
@@ -895,6 +899,13 @@ onMounted(() => {
   font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.3;
+}
+
+.home-chrome__end {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 12px;
 }
 
 .home-chrome__wordmark {

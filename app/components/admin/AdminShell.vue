@@ -73,6 +73,7 @@
             <h1>{{ title }}</h1>
             <p v-if="lede">{{ lede }}</p>
           </div>
+          <NotificationBell class="admin-shell__bell" :on-open="openNotifications" />
           <div v-if="$slots.actions" class="admin-shell__actions">
             <slot name="actions" />
           </div>
@@ -106,6 +107,7 @@ import AdminBusyLabel from '~/components/admin/AdminBusyLabel.vue'
 import AdminBusyOverlay from '~/components/admin/AdminBusyOverlay.vue'
 import AdminConfirmHost from '~/components/admin/AdminConfirmHost.vue'
 import AdminToastStack from '~/components/admin/AdminToastStack.vue'
+import NotificationBell from '~/components/notifications/NotificationBell.vue'
 import { adminBackNav, adminNavIdFromPath, staffNav } from '~/utils/admin-nav'
 import { isForeignSurface, isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
 import { PORTAL_PAGE_PATH_ATTR, portalNavGate, settlePortalIonPages } from '~/utils/portal-nav'
@@ -226,6 +228,15 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   window.removeEventListener('keydown', onKeydown)
 })
+
+/** Notifications live in the app shell; leave the portal the same way Back to app does. */
+const openNotifications = async (path: string) => {
+  navOpen.value = false
+  hideOwnedPage()
+  revealAppTabBar(path)
+  await navigateTo(path)
+  ionRouter.navigate(path, 'root', 'replace')
+}
 
 const backToApp = async () => {
   navOpen.value = false
@@ -521,6 +532,10 @@ watch(() => route.path, (routePath) => {
   font-size: 0.7875rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.admin-shell__bell {
+  flex: 0 0 44px;
 }
 
 .admin-shell__actions {

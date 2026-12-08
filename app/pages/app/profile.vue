@@ -39,6 +39,26 @@
           </button>
         </form>
 
+        <section v-if="signedIn" class="profile__block" aria-labelledby="notices-title">
+          <div class="profile__heading">
+            <h2 id="notices-title">Notifications</h2>
+            <span class="profile__stamp" :class="{ 'is-off': unreadNotices === 0 }" aria-hidden="true">
+              {{ unreadNotices > 0 ? `${notificationBadgeLabel(unreadNotices)} new` : 'All read' }}
+            </span>
+          </div>
+          <p class="profile__lede">
+            Updates on cafes you added and claims you sent. Mute any topic from its settings.
+          </p>
+          <NuxtLink
+            class="profile__outline profile__wide"
+            to="/app/notifications"
+            :aria-label="notificationBellLabel(unreadNotices)"
+          >
+            <Bell :size="16" :stroke-width="2.25" aria-hidden="true" />
+            Open notifications
+          </NuxtLink>
+        </section>
+
         <section class="profile__block" aria-labelledby="nearby-radius-title">
           <div class="profile__heading">
             <h2 id="nearby-radius-title">Near You radius</h2>
@@ -292,11 +312,12 @@
 
 <script lang="ts" setup>
 import { onIonViewDidEnter, onIonViewWillEnter } from '@ionic/vue'
-import { LocateOff, Map as MapIcon, MapPinned } from 'lucide-vue-next'
+import { Bell, LocateOff, Map as MapIcon, MapPinned } from 'lucide-vue-next'
 import NearbyRadiusMap from '~/components/map/NearbyRadiusMap.client.vue'
 import type { ProfileRole, ShopRow } from '~/types/shop'
 import { displayNameFromAuthUser } from '~/utils/auth'
 import { NEARBY_RADIUS_PRESETS_KM } from '~/utils/nearby-radius'
+import { notificationBadgeLabel, notificationBellLabel } from '~/utils/notifications'
 import { canAccessOwnerDesk } from '~/utils/owner-portal'
 import { parseProfileRole } from '~/utils/profile-role'
 import { canWithdrawClaim, claimStatusCopy, profileClaimsEmptyCopy } from '~/utils/shop-claims'
@@ -319,6 +340,7 @@ const {
   withdrawClaim,
 } = useShopOwnership()
 const { radiusKm: nearbyRadiusKm, setRadiusKm } = useNearbyRadius()
+const { unreadCount: unreadNotices } = useNotifications()
 const {
   open: previewOpen,
   cafes: previewCafes,
@@ -685,6 +707,12 @@ const onWithdraw = async (claimId: string) => {
 .profile__map > .profile__outline {
   align-self: stretch;
   width: 100%;
+}
+
+.profile__wide {
+  align-self: stretch;
+  width: 100%;
+  margin-top: 14px;
 }
 
 .profile__map {

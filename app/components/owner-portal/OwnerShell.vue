@@ -71,6 +71,7 @@
             <h1>{{ title }}</h1>
             <p v-if="lede">{{ lede }}</p>
           </div>
+          <NotificationBell class="owner-shell__bell" :on-open="openNotifications" />
           <div v-if="$slots.actions" class="owner-shell__actions">
             <slot name="actions" />
           </div>
@@ -104,6 +105,7 @@ import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerBusyOverlay from '~/components/owner-portal/OwnerBusyOverlay.vue'
 import OwnerConfirmHost from '~/components/owner-portal/OwnerConfirmHost.vue'
 import OwnerToastStack from '~/components/owner-portal/OwnerToastStack.vue'
+import NotificationBell from '~/components/notifications/NotificationBell.vue'
 import { isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
 import { OWNER_NAV, ownerBackNav, ownerNavIdFromPath, settleOwnerIonPages } from '~/utils/owner-nav'
 import { PORTAL_PAGE_PATH_ATTR, portalNavGate } from '~/utils/portal-nav'
@@ -197,6 +199,15 @@ const go = async (href: string) => {
   }
   // A cancelled push was replaced by a newer one, which settles for itself.
   if (!failure && import.meta.client) requestAnimationFrame(settleOwnerPages)
+}
+
+/** Notifications live in the app shell; leave the portal the same way Back to app does. */
+const openNotifications = async (path: string) => {
+  navOpen.value = false
+  hideOwnedPage()
+  revealAppTabBar(path)
+  await navigateTo(path)
+  ionRouter.navigate(path, 'root', 'replace')
 }
 
 const backToApp = async () => {
@@ -452,6 +463,10 @@ watch(() => route.path, (routePath) => {
 .owner-shell__state--error {
   color: var(--kd-destructive);
   font-weight: 700;
+}
+
+.owner-shell__bell {
+  flex: 0 0 44px;
 }
 
 .owner-shell__actions {
