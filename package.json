@@ -50,5 +50,8 @@
     "@types/leaflet": "^1.9.22",
     "shadcn-nuxt": "^2.8.2",
     "shadcn-vue": "^2.8.2"
+  },
+  "engines": {
+    "node": ">=22.11.0"
   }
 }
