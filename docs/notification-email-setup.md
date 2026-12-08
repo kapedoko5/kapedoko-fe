@@ -11,7 +11,7 @@ supabase secrets set \
   RESEND_API_KEY=<resend key> \
   NOTIFICATION_WEBHOOK_SECRET=$(openssl rand -hex 32) \
   SITE_URL=https://kapedoko.com \
-  EMAIL_FROM="Kapedoko <hello@kapedoko.com>"
+  EMAIL_FROM="KapeDoko <hello@kapedoko.com>"
 ```
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically. Note the generated webhook secret; you need it in step 4.
 
