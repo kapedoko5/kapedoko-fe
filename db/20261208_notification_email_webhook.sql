@@ -19,7 +19,7 @@ declare
   fn_secret text;
 begin
   -- Only the types that get emailed; the function re-checks everything too.
-  if new.type not in ('cafe.approved', 'cafe.rejected', 'claim.verified', 'claim.rejected') then
+  if new.type not in ('cafe.approved', 'cafe.rejected', 'claim.verified', 'claim.rejected', 'ownership.removed') then
     return new;
   end if;
 

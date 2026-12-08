@@ -54,6 +54,16 @@
       >
         {{ transferOwnershipAction(claimed) }}
       </button>
+      <button
+        v-if="claimed && removableClaimId"
+        ref="removeBtn"
+        type="button"
+        class="cafe-owner__claim cafe-owner__claim--remove"
+        :disabled="saving || removing"
+        @click="openRemove"
+      >
+        {{ removeClaimLabel() }}
+      </button>
       <p v-if="notice" class="cafe-owner__notice" role="status">{{ notice }}</p>
       <p v-if="transferError" class="cafe-owner__error" role="alert">{{ transferError }}</p>
     </div>
@@ -79,6 +89,25 @@
       @confirm="confirmTransfer"
       @cancel="cancelTransfer"
     />
+
+    <AdminConfirmDialog
+      :open="removeOpen"
+      variant="destructive"
+      :title="removeClaimTitle(cafeName)"
+      :message="removeClaimMessage(owner?.displayName)"
+      :confirm-label="removeClaimLabel()"
+      :busy-label="removeClaimBusyLabel()"
+      :busy="removing"
+      prompt-label="Reason (the owner will see this)"
+      :prompt-value="removeReason"
+      :prompt-max="CLAIM_REMOVAL_REASON_MAX"
+      :prompt-hint="removeState.hint"
+      :prompt-error="removeError"
+      :confirm-disabled="!removeState.valid"
+      @update:prompt-value="removeReason = $event"
+      @confirm="confirmRemove"
+      @cancel="cancelRemove"
+    />
   </section>
 </template>
 
@@ -87,6 +116,16 @@ import { Store } from 'lucide-vue-next'
 import AdminConfirmDialog from '~/components/admin/AdminConfirmDialog.vue'
 import AdminUserSearchDialog from '~/components/admin/AdminUserSearchDialog.vue'
 import type { AdminUserRow } from '~/types/admin'
+import {
+  CLAIM_REMOVAL_REASON_MAX,
+  claimRemovalReasonState,
+  removeClaimBusyLabel,
+  removeClaimDoneCopy,
+  removeClaimErrorCopy,
+  removeClaimLabel,
+  removeClaimMessage,
+  removeClaimTitle,
+} from '~/utils/admin-claim-removal'
 import { parseProfileRole } from '~/utils/profile-role'
 import {
   adminCannotClaimCopy,
@@ -122,6 +161,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   transferred: [payload: { cafeName: string; personName: string }]
+  'claim-removed': [payload: { cafeName: string }]
 }>()
 
 const ownership = useShopOwnership()
@@ -137,6 +177,13 @@ const transferError = ref('')
 const reportNotice = ref('')
 const reporting = ref(false)
 const reported = ref(false)
+const removeBtn = ref<HTMLButtonElement | null>(null)
+const removeOpen = ref(false)
+const removing = ref(false)
+const removeReason = ref('')
+const removeError = ref('')
+const removableClaimId = ref<string | null>(null)
+const removeState = computed(() => claimRemovalReasonState(removeReason.value))
 
 const claimed = computed(() => Boolean(props.shopId) && ownership.shopHasVerifiedOwner(props.shopId))
 const owner = computed(() => (props.shopId ? ownership.shopOwner(props.shopId) : null))
@@ -225,6 +272,25 @@ const pendingMessage = computed(() => {
 
 const personName = (row: AdminUserRow) => cafeOwnerDisplayName(row.displayName || row.email)
 const assignExcludeIds = computed(() => [user.value?.id, owner.value?.claimantId].filter((id): id is string => Boolean(id)))
+
+/** Admins can read shop_claims (RLS), so look up the verified claim's id here. */
+const loadRemovableClaim = async () => {
+  removableClaimId.value = null
+  if (!props.shopId || !isAdmin.value || !claimed.value) return
+  try {
+    const supabase = useSupabaseClient()
+    const { data } = await supabase
+      .from('shop_claims')
+      .select('id')
+      .eq('shop_id', props.shopId)
+      .eq('status', 'verified')
+      .limit(1)
+    const row = (data as { id: string }[] | null)?.[0]
+    removableClaimId.value = row?.id ?? null
+  } catch {
+    removableClaimId.value = null
+  }
+}
 
 const refreshOwner = async () => {
   if (!props.shopId) return
@@ -352,6 +418,45 @@ const confirmTransfer = async () => {
   }
 }
 
+const openRemove = () => {
+  if (removing.value || !removableClaimId.value) return
+  removeReason.value = ''
+  removeError.value = ''
+  removeOpen.value = true
+}
+
+const cancelRemove = async () => {
+  if (removing.value) return
+  removeOpen.value = false
+  await nextTick()
+  removeBtn.value?.focus()
+}
+
+const confirmRemove = async () => {
+  const claimId = removableClaimId.value
+  const state = removeState.value
+  if (!claimId || !state.valid || removing.value) return
+  removing.value = true
+  removeError.value = ''
+  try {
+    const supabase = useSupabaseClient()
+    const { error } = await supabase.rpc('admin_remove_shop_claim', {
+      p_claim_id: claimId,
+      p_reason: state.trimmed,
+    })
+    if (error) throw error
+    removeOpen.value = false
+    removableClaimId.value = null
+    await refreshOwner()
+    notice.value = removeClaimDoneCopy(props.cafeName)
+    emit('claim-removed', { cafeName: props.cafeName })
+  } catch (err) {
+    removeError.value = removeClaimErrorCopy(err)
+  } finally {
+    removing.value = false
+  }
+}
+
 watch(
   () => [props.shopId, user.value?.id ?? ''] as const,
   () => {
@@ -360,6 +465,12 @@ watch(
     void refreshOwner()
     void refreshAdmin()
   },
+  { immediate: true },
+)
+
+watch(
+  () => [props.shopId, isAdmin.value, claimed.value] as const,
+  () => { void loadRemovableClaim() },
   { immediate: true },
 )
 </script>
@@ -484,6 +595,12 @@ watch(
 .cafe-owner__claim.is-quiet {
   border-color: color-mix(in srgb, var(--kd-ink) 22%, transparent);
   background: #faf8f5;
+}
+
+.cafe-owner__claim--remove {
+  border-color: color-mix(in srgb, var(--kd-destructive) 55%, #faf8f5);
+  background: #faf8f5;
+  color: var(--kd-destructive);
 }
 
 .cafe-owner__claim:disabled {

@@ -73,6 +73,7 @@
           :shop-id="shop.id"
           :cafe-name="shop.name"
           @transferred="onOwnerTransferred"
+          @claim-removed="onClaimRemoved"
         />
         <p v-if="formError" class="admin-error" role="alert">{{ formError }}</p>
         <AdminCafeForm
@@ -144,6 +145,7 @@ import {
   type CafeDeskAction,
 } from '~/utils/admin-shop'
 import type { ShopPosterRow } from '~/utils/owner-ads'
+import { removeClaimDoneCopy } from '~/utils/admin-claim-removal'
 import { transferOwnershipDoneCopy } from '~/utils/shop-claims'
 import {
   adminNameReviewCopy,
@@ -231,6 +233,10 @@ const loadCurrent = async () => {
 
 const onOwnerTransferred = (payload: { cafeName: string; personName: string }) => {
   toast.success('Ownership transferred', transferOwnershipDoneCopy(payload.cafeName, payload.personName))
+}
+
+const onClaimRemoved = (payload: { cafeName: string }) => {
+  toast.success('Claim removed', removeClaimDoneCopy(payload.cafeName))
 }
 
 const onSave = async (payload: Parameters<typeof updateShop>[1]) => {

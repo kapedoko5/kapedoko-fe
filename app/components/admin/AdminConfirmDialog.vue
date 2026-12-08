@@ -31,9 +31,12 @@
             rows="3"
             :maxlength="promptMax"
             :disabled="busy"
+            :aria-describedby="promptHint ? promptHintId : undefined"
+            :aria-invalid="promptError ? 'true' : undefined"
             @input="onPromptInput"
           />
         </label>
+        <p v-if="promptLabel && promptHint" :id="promptHintId" class="confirm-dialog__hint">{{ promptHint }}</p>
         <p v-if="promptError" class="confirm-dialog__error" role="alert">{{ promptError }}</p>
         <div class="confirm-dialog__actions">
           <button
@@ -51,7 +54,7 @@
             type="button"
             class="confirm-dialog__btn confirm-dialog__btn--confirm"
             :class="{ 'is-destructive': variant === 'destructive' }"
-            :disabled="busy"
+            :disabled="busy || confirmDisabled"
             :aria-busy="busy || undefined"
             @click="emit('confirm')"
           >
@@ -81,6 +84,10 @@ const props = withDefaults(defineProps<{
   promptValue?: string
   promptError?: string
   promptMax?: number
+  /** Live hint under the prompt, such as a character count. */
+  promptHint?: string
+  /** Keep the confirm button off until the input is valid. */
+  confirmDisabled?: boolean
 }>(), {
   confirmLabel: 'Continue',
   cancelLabel: 'Cancel',
@@ -92,6 +99,8 @@ const props = withDefaults(defineProps<{
   promptValue: '',
   promptError: '',
   promptMax: 280,
+  promptHint: '',
+  confirmDisabled: false,
 })
 
 const emit = defineEmits<{
@@ -107,6 +116,7 @@ const promptEl = ref<HTMLTextAreaElement | null>(null)
 const titleId = `kd-confirm-title-${useId()}`
 const messageId = `kd-confirm-message-${useId()}`
 const promptId = `kd-confirm-prompt-${useId()}`
+const promptHintId = `kd-confirm-hint-${useId()}`
 
 const onPromptInput = (event: Event) => {
   emit('update:promptValue', (event.target as HTMLTextAreaElement).value)
@@ -230,6 +240,13 @@ onBeforeUnmount(() => {
 .confirm-dialog__field textarea:focus-visible {
   outline: 2px solid var(--kd-primary);
   outline-offset: 2px;
+}
+
+.confirm-dialog__hint {
+  margin: 0;
+  color: color-mix(in srgb, var(--kd-ink) 78%, #faf8f5);
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .confirm-dialog__error {
