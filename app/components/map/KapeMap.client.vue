@@ -243,7 +243,16 @@ const syncUser = () => {
   }
 }
 
-const markerLatLng = (cafe: Cafe, index: number, total: number): [number, number] | null => {
+// Cafes sitting on top of the user's position are fanned out around it. The
+// bearing comes from a hash of the cafe id — NOT its index in the (viewport-
+// filtered) list — so zooming/panning can never reshuffle and move a pin.
+const stableBearing = (id: string): number => {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return h % 360
+}
+
+const markerLatLng = (cafe: Cafe): [number, number] | null => {
   const lat = Number(cafe.lat)
   const lng = Number(cafe.lng)
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null
@@ -253,8 +262,7 @@ const markerLatLng = (cafe: Cafe, index: number, total: number): [number, number
     return [lat, lng]
   }
 
-  const bearing = total > 1 ? (360 / total) * index : 45
-  const offset = destinationPoint(props.center, COINCIDENT_OFFSET_M, bearing)
+  const offset = destinationPoint(props.center, COINCIDENT_OFFSET_M, stableBearing(cafe.id))
   return [offset.lat, offset.lng]
 }
 
@@ -268,9 +276,9 @@ const syncCafes = () => {
     return cafe.id === props.selectedId || view.contains([cafe.lat, cafe.lng])
   })
 
-  cafes.forEach((cafe, index) => {
+  cafes.forEach((cafe) => {
     seen.add(cafe.id)
-    const latlng = markerLatLng(cafe, index, cafes.length)
+    const latlng = markerLatLng(cafe)
     if (!latlng) return
     const selected = cafe.id === props.selectedId
     const nextKey = iconKey(cafe, selected, zoom)
