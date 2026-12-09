@@ -1,8 +1,9 @@
 import type { ActiveShopBadgeRow, ActiveShopVibeTagRow, CafeBadge, CafeVibeTag } from '../types/admin'
-import type { Cafe } from '../types/cafe'
+import type { Cafe, LatLng } from '../types/cafe'
 import { cafeBadgeFromName } from './admin-badges'
 import { cafeVibeTagFromName } from './admin-vibe-tags'
 import type { GeoBounds } from './geography'
+import { distanceMeters } from './geo'
 import type {
   MarkerTier,
   ShopBusynessNowRow,
@@ -683,6 +684,78 @@ export async function fetchApprovedShopPoints(
     lat: Number(row.latitude),
     lng: Number(row.longitude),
   }))
+}
+
+/**
+ * The `limit` points closest to `origin`, nearest first (ties on id, so the
+ * pick is stable). Map fetches rank by distance instead of taking the first
+ * rows by name: a name-ordered cap drops whole late-alphabet brands
+ * (Starbucks, Tim Hortons) in dense areas until a smaller box refetches them.
+ */
+export function nearestShopPoints<T extends { id: string; lat: number; lng: number }>(
+  points: readonly T[],
+  origin: LatLng,
+  limit: number,
+): T[] {
+  return points
+    .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
+    .map((point) => ({ point, d: distanceMeters(origin, point) }))
+    .sort((a, b) => a.d - b.d || (a.point.id < b.point.id ? -1 : a.point.id > b.point.id ? 1 : 0))
+    .slice(0, Math.max(0, limit))
+    .map((entry) => entry.point)
+}
+
+/** Smallest box holding every point, nudged out so edge points survive float rounding. */
+export function boundsOfPoints(points: readonly { lat: number; lng: number }[]): GeoBounds | null {
+  if (!points.length) return null
+  const EDGE = 1e-6
+  let south = Infinity
+  let north = -Infinity
+  let west = Infinity
+  let east = -Infinity
+  for (const point of points) {
+    south = Math.min(south, point.lat)
+    north = Math.max(north, point.lat)
+    west = Math.min(west, point.lng)
+    east = Math.max(east, point.lng)
+  }
+  return { south: south - EDGE, north: north + EDGE, west: west - EDGE, east: east + EDGE }
+}
+
+/**
+ * Approved cafes inside `bounds`, capped at the `limit` nearest to `near`.
+ * Ids and positions first (light), then full rows for the tight box around
+ * the winners and sidecars for exactly those, so every kind of cafe in reach
+ * (local or big chain) lands in one result.
+ */
+export async function fetchNearestApprovedCafes(
+  supabase: ShopClient,
+  publicBase: string,
+  options: { bounds: GeoBounds; near: LatLng; limit: number },
+): Promise<Cafe[]> {
+  const points = await fetchApprovedShopPoints(supabase, options.bounds)
+  const nearest = nearestShopPoints(points, options.near, options.limit)
+  const box = boundsOfPoints(nearest)
+  if (!box) return []
+  const wanted = new Set(nearest.map((point) => point.id))
+
+  const rows = await withShopGalleryFallback(() =>
+    fetchPages<ShopRow>((from, to) =>
+      approvedShopQuery(supabase, { bounds: box }).order('id').range(from, to),
+    ),
+  )
+  const byId = new Map(
+    rows
+      .filter((shop) => shop.status === 'approved' && wanted.has(shop.id))
+      .map((shop) => [shop.id, shop]),
+  )
+  const approved = nearest.flatMap((point) => {
+    const shop = byId.get(point.id)
+    return shop ? [shop] : []
+  })
+  if (!approved.length) return []
+  const sidecars = await loadCafeSidecars(supabase, approved.map((shop) => shop.id))
+  return cafesFromApprovedShops(approved, publicBase, sidecars)
 }
 
 export async function countApprovedShops(

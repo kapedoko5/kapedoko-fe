@@ -9,9 +9,8 @@ export const CUP_PIN_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="tr
 </svg>`
 
 /**
- * Local cafe pin: brand-teal circle with the same white cup
- * (90% scale) and a small orange badge dot, white ring. Big chains keep
- * CUP_PIN_SVG.
+ * Local cafe pin: plain brand-teal circle with the same white cup
+ * (90% scale), white ring. Big chains keep CUP_PIN_SVG.
  */
 export const LOCAL_PIN_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
   <circle cx="20" cy="20" r="16.2" fill="#1F6F6B" stroke="#ffffff" stroke-width="3.2" paint-order="stroke fill" />
@@ -20,7 +19,6 @@ export const LOCAL_PIN_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="
     <path d="M11.4 16.4h14.4v7.4a3.7 3.7 0 0 1-3.7 3.7h-7a3.7 3.7 0 0 1-3.7-3.7z" fill="#ffffff" />
     <path d="M25.8 18.1c3.6.15 4.4 2.55 4.4 4s-1 3.9-4.45 4.05" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
   </g>
-  <circle cx="32.4" cy="7.6" r="4.2" fill="#D9793B" stroke="#1c1917" stroke-width="1.5" />
 </svg>`
 
 /** Event pin: teal circle with a white calendar, white ring. */

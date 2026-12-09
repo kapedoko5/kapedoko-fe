@@ -1,6 +1,11 @@
 import type { Cafe, LatLng } from '~/types/cafe'
 import type { GeoBounds } from '~/utils/geography'
-import { fetchApprovedCafeById, fetchApprovedCafes, hydrateCafeDetail } from '~/utils/approved-shops'
+import {
+  fetchApprovedCafeById,
+  fetchApprovedCafes,
+  fetchNearestApprovedCafes,
+  hydrateCafeDetail,
+} from '~/utils/approved-shops'
 import {
   boundsContain,
   boundsFromRadius,
@@ -101,8 +106,11 @@ export function useMapCafes() {
     status.value = 'loading'
     error.value = ''
     try {
-      const cafes = await fetchApprovedCafes(supabase, publicBase(), {
+      // Nearest first, not first-by-name: a name-ordered cap left out
+      // late-alphabet chains until the viewport fetch added them afterwards.
+      const cafes = await fetchNearestApprovedCafes(supabase, publicBase(), {
         bounds: boundsFromRadius(origin, SEARCH_RADIUS_M),
+        near: origin,
         limit: VIEWPORT_FETCH_LIMIT,
       })
       if (seq !== nearbySeq) return
@@ -134,13 +142,16 @@ export function useMapCafes() {
 
     const seq = ++viewportSeq
     try {
-      const cafes = await fetchApprovedCafes(supabase, publicBase(), {
+      const cafes = await fetchNearestApprovedCafes(supabase, publicBase(), {
         bounds: queryBounds,
+        near: center,
         limit: VIEWPORT_FETCH_LIMIT,
       })
       if (seq !== viewportSeq) return
       remember(cafes)
-      fetchedBounds = queryBounds
+      // A capped result does not cover the whole box; let a later view inside
+      // it fetch again instead of trusting the box as complete.
+      fetchedBounds = cafes.length < VIEWPORT_FETCH_LIMIT ? queryBounds : null
       viewBounds.value = bounds
     } catch (err) {
       if (seq !== viewportSeq) return

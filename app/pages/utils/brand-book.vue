@@ -372,7 +372,7 @@
                   <span>You</span>
                 </li>
               </ul>
-              <p class="bb-card__note">Local cafes (the default): teal rounded square, white cup, orange badge dot. Big chains: espresso circle, white cup. Both carry a white 3.2px ring. The map is the one place with a soft drop shadow.</p>
+              <p class="bb-card__note">Local cafes (the default): teal circle, white cup. Big chains: espresso circle, white cup. Both carry a white 3.2px ring. The map is the one place with a soft drop shadow.</p>
             </div>
 
             <div class="bb-card bb-card--wide">

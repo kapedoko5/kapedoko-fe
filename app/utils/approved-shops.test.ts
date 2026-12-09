@@ -14,6 +14,9 @@ import {
   fetchApprovedCafes,
   fetchApprovedPickerRows,
   fetchApprovedShopRows,
+  fetchNearestApprovedCafes,
+  boundsOfPoints,
+  nearestShopPoints,
   fetchPlacementCafes,
   fetchPages,
   groupAmenityRows,
@@ -726,4 +729,106 @@ function loadTable(
     return { data: rows.slice(query.from, query.to + 1), error: null }
   }
   return { data: [], error: null }
+}
+
+describe('nearest-first map fetch', () => {
+  const origin = { lat: 14.65, lng: 121.03 }
+
+  test('ranks points by distance, not by name, with a stable id tie-break', () => {
+    const points = [
+      { id: 'b', name: 'Starbucks', lat: 14.6501, lng: 121.03 },
+      { id: 'a', name: 'Aroma', lat: 14.70, lng: 121.03 },
+      { id: 'd', name: 'Tim Hortons', lat: 14.6502, lng: 121.03 },
+      { id: 'c', name: 'Tim Hortons', lat: 14.6502, lng: 121.03 },
+      { id: 'x', name: 'Broken', lat: Number.NaN, lng: 121.03 },
+    ]
+    expect(nearestShopPoints(points, origin, 3).map((point) => point.id)).toEqual(['b', 'c', 'd'])
+    expect(nearestShopPoints(points, origin, 0)).toEqual([])
+  })
+
+  test('boundsOfPoints wraps every point with a small edge margin', () => {
+    expect(boundsOfPoints([])).toBeNull()
+    const box = boundsOfPoints([{ lat: 1, lng: 2 }, { lat: 3, lng: -4 }])!
+    expect(box.south).toBeLessThan(1)
+    expect(box.north).toBeGreaterThan(3)
+    expect(box.west).toBeLessThan(-4)
+    expect(box.east).toBeGreaterThan(2)
+    expect(box.north - box.south).toBeCloseTo(2, 4)
+  })
+
+  test('keeps late-alphabet chains that a name-ordered cap would drop', async () => {
+    resetApprovedShopSelectForTests()
+    // 6 local "A" cafes far out, 2 chains named "Starbucks" right at the origin.
+    const shops: ShopRow[] = [
+      ...Array.from({ length: 6 }, (_, index) => ({
+        ...shopRow(index + 1),
+        name: `Aroma ${index}`,
+        latitude: 14.65 + 0.01 * (index + 1),
+        longitude: 121.03,
+        is_chain: false,
+      })),
+      { ...shopRow(50), name: 'Starbucks', latitude: 14.6501, longitude: 121.03, is_chain: true },
+      { ...shopRow(51), name: 'Starbucks', latitude: 14.6502, longitude: 121.03, is_chain: true },
+    ]
+    const cafes = await fetchNearestApprovedCafes(boundedCatalog(shops), '', {
+      bounds: { south: 14, north: 15, west: 120, east: 122 },
+      near: origin,
+      limit: 4,
+    })
+    expect(cafes.map((cafe) => cafe.id)).toEqual([shopId(50), shopId(51), shopId(1), shopId(2)])
+    expect(cafes.filter((cafe) => cafe.isChain === true)).toHaveLength(2)
+    expect(cafes.filter((cafe) => cafe.isChain === false)).toHaveLength(2)
+  })
+
+  test('returns nothing for an empty box', async () => {
+    const cafes = await fetchNearestApprovedCafes(boundedCatalog([]), '', {
+      bounds: { south: 14, north: 15, west: 120, east: 122 },
+      near: origin,
+      limit: 80,
+    })
+    expect(cafes).toEqual([])
+  })
+})
+
+/** Shops table that honours latitude/longitude gte/lte; sidecar tables are empty. */
+function boundedCatalog(shops: ShopRow[]) {
+  return {
+    async rpc() {
+      return { data: null, error: { message: 'rpc missing' } }
+    },
+    from(table: string) {
+      const filters: Array<(shop: ShopRow) => boolean> = []
+      let range: [number, number] = [0, POSTGREST_PAGE_SIZE - 1]
+      const builder: Record<string, unknown> = {}
+      const chain = () => builder
+      const num = (shop: ShopRow, column: string) => Number((shop as unknown as Record<string, unknown>)[column])
+      Object.assign(builder, {
+        select: chain,
+        eq: chain,
+        or: chain,
+        order: chain,
+        in: chain,
+        gte: (column: string, value: number) => {
+          filters.push((shop) => num(shop, column) >= value)
+          return builder
+        },
+        lte: (column: string, value: number) => {
+          filters.push((shop) => num(shop, column) <= value)
+          return builder
+        },
+        range: (from: number, to: number) => {
+          range = [from, to]
+          return builder
+        },
+        then(resolve: (value: { data: unknown[]; error: null }) => unknown) {
+          if (table !== 'shops') return Promise.resolve(resolve({ data: [], error: null }))
+          const rows = shops
+            .filter((shop) => filters.every((keep) => keep(shop)))
+            .slice(range[0], range[1] + 1)
+          return Promise.resolve(resolve({ data: rows, error: null }))
+        },
+      })
+      return builder
+    },
+  }
 }

@@ -75,7 +75,7 @@ const selectedHtml = () =>
     <img src="${KAPEDOKO_BEAN_PIN_SRC}" alt="" width="32" height="36" />
   </span>`
 
-/** Local cafes get the teal square pin; big chains keep the espresso cup. */
+/** Local cafes get the plain teal circle pin; big chains keep the espresso cup. */
 const cupHtml = (cafe: Cafe) =>
   `<span class="kd-cafe-pin__mark" aria-hidden="true">${isLocalCafe(cafe) ? LOCAL_PIN_SVG : CUP_SVG}</span>`
 
