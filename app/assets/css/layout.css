@@ -266,3 +266,13 @@ html:is([data-kd-nav="bar"], [data-kd-nav="float"]) .checkin,
 html:is([data-kd-nav="bar"], [data-kd-nav="float"]) .owner-page {
   padding-bottom: var(--kd-tabbar-inset);
 }
+
+/* iOS Safari zooms the page when a text field under 16px gets focus. Keep every text
+   field at 16px or larger on touch screens instead of blocking pinch-zoom. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"], [type="reset"], [type="color"], [type="image"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
