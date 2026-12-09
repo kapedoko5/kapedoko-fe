@@ -1,6 +1,9 @@
 <template>
   <IonPage>
     <IonContent :scroll-y="true" class="cafe-page-content" :style="pageThemeStyle">
+      <IonRefresher slot="fixed" @ionRefresh="onPullRefresh">
+        <IonRefresherContent />
+      </IonRefresher>
       <div class="cafe-page" :style="pageThemeStyle">
         <header class="cafe-page__bar">
           <button type="button" class="cafe-page__back" aria-label="Go back" @click="goBack">
@@ -192,7 +195,7 @@ const onHardwareBack = (event: Event) => {
 let loadSeq = 0
 let emptyIdTimer: ReturnType<typeof window.setTimeout> | null = null
 
-const bootstrap = async (id: string, force = false) => {
+const bootstrap = async (id: string, force = false, track = true) => {
   if (emptyIdTimer) {
     window.clearTimeout(emptyIdTimer)
     emptyIdTimer = null
@@ -207,7 +210,7 @@ const bootstrap = async (id: string, force = false) => {
     emptyIdTimer = window.setTimeout(() => {
       const retry = resolveShopId()
       if (isShopId(retry)) {
-        void bootstrap(retry, force)
+        void bootstrap(retry, force, track)
         return
       }
       if (!cafe.value && status.value === 'loading') status.value = 'missing'
@@ -228,7 +231,7 @@ const bootstrap = async (id: string, force = false) => {
     }
     cafe.value = nextCafe
     status.value = 'ready'
-    trackCafeDetail(nextCafe)
+    if (track) trackCafeDetail(nextCafe)
   } catch {
     if (seq !== loadSeq) return
     status.value = cafe.value?.id === id ? 'ready' : 'error'
@@ -242,6 +245,14 @@ watch(
   },
   { immediate: true },
 )
+
+const onPullRefresh = async (event: CustomEvent) => {
+  try {
+    await bootstrap(resolveShopId(), true, false)
+  } finally {
+    void (event.target as HTMLIonRefresherElement).complete()
+  }
+}
 
 onIonViewWillEnter(() => {
   void bootstrap(resolveShopId(), true)

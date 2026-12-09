@@ -1,6 +1,9 @@
 <template>
   <IonPage>
     <IonContent class="home-content">
+      <IonRefresher slot="fixed" :disabled="paneDocked" @ionRefresh="onPullRefresh">
+        <IonRefresherContent />
+      </IonRefresher>
       <div class="home" :class="{ 'has-detail': paneDocked }">
         <div class="home-plate">
         <header class="home-chrome">
@@ -785,6 +788,25 @@ onBeforeUnmount(() => {
   promoEls.clear()
 })
 
+const loadPlacements = () => {
+  const publicBase = String(runtimeConfig.public.r2PublicBaseUrl || '')
+  return fetchPlacementCafes(supabase, publicBase)
+    .then((cafes) => {
+      placementList.value = cafes
+    })
+    .catch(() => {
+      placementList.value = []
+    })
+}
+
+const onPullRefresh = async (event: CustomEvent) => {
+  try {
+    await Promise.all([refresh(), loadPlacements()])
+  } finally {
+    void (event.target as HTMLIonRefresherElement).complete()
+  }
+}
+
 const addCafe = async () => {
   await navigateTo('/app/submit-cafe')
 }
@@ -817,14 +839,7 @@ onMounted(() => {
   greeting.value = greetingForHour(new Date().getHours())
   firstName.value = firstNameFrom(displayNameFromAuthUser(user.value) || user.value?.user_metadata?.display_name)
   void requestLocation()
-  const publicBase = String(runtimeConfig.public.r2PublicBaseUrl || '')
-  void fetchPlacementCafes(supabase, publicBase)
-    .then((cafes) => {
-      placementList.value = cafes
-    })
-    .catch(() => {
-      placementList.value = []
-    })
+  void loadPlacements()
   void (async () => {
     if (!user.value) return
     try {

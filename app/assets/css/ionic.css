@@ -20,3 +20,13 @@ html.kd-hide-app-tabs nav.app-tabbar {
   display: none !important;
   pointer-events: none !important;
 }
+
+/* Pull-to-refresh spinner uses the brand green */
+ion-refresher-content {
+  --color: var(--kd-primary, #1f6f6b);
+}
+
+ion-refresher ion-spinner,
+ion-refresher-content ion-spinner {
+  color: var(--kd-primary, #1f6f6b);
+}
