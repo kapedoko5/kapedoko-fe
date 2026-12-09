@@ -1,5 +1,5 @@
 <template>
-  <div class="city-tabs" role="tablist" aria-label="Browse cafes by city">
+  <div ref="strip" class="city-tabs" role="tablist" aria-label="Browse cafes by city">
     <button
       v-for="city in cities"
       :key="city.id"
@@ -7,6 +7,7 @@
       role="tab"
       class="city-tabs__tab"
       :class="{ 'is-active': city.id === activeId }"
+      :data-city="city.id"
       :aria-selected="city.id === activeId"
       @click="select(city)"
     >
@@ -18,19 +19,37 @@
 <script lang="ts" setup>
 import type { CityTab, MapCity } from '~/utils/map-cities'
 
-defineProps<{ cities: readonly CityTab[]; activeId: string | null }>()
+const props = defineProps<{ cities: readonly CityTab[]; activeId: string | null }>()
 const emit = defineEmits<{ select: [city: MapCity] }>()
 
 const select = (city: MapCity) => emit('select', city)
+
+const strip = ref<HTMLElement | null>(null)
+
+// Keep the chosen city in view without scrolling the page itself.
+watch(
+  () => props.activeId,
+  async (id) => {
+    if (!id) return
+    await nextTick()
+    const tab = strip.value?.querySelector<HTMLElement>(`[data-city="${id}"]`)
+    if (!strip.value || !tab) return
+    const target = tab.offsetLeft - (strip.value.clientWidth - tab.offsetWidth) / 2
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    strip.value.scrollTo({ left: Math.max(0, target), behavior: reduce ? 'auto' : 'smooth' })
+  },
+)
 </script>
 
 <style scoped>
 .city-tabs {
   display: flex;
   gap: 8px;
-  padding: 2px 20px;
+  padding: 4px 20px 8px;
+  /* Chips sit inside the same 20px gutter as the search bar and notes. */
+  scroll-padding-inline: 20px;
   overflow-x: auto;
-  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   pointer-events: auto;
@@ -42,8 +61,7 @@ const select = (city: MapCity) => emit('select', city)
 
 .city-tabs__tab {
   flex: none;
-  scroll-snap-align: start;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 16px;
   border: 1px solid color-mix(in srgb, var(--kd-ink) 16%, transparent);
   border-radius: 999px;
@@ -54,7 +72,13 @@ const select = (city: MapCity) => emit('select', city)
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--kd-ink) 14%, transparent);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease,
+    transform 120ms ease;
+}
+
+.city-tabs__tab:active {
+  transform: scale(0.96);
 }
 
 .city-tabs__tab.is-active {
