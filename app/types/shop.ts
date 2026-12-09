@@ -80,6 +80,7 @@ export interface ShopRow {
   pending_name?: string | null
   contact_number: string | null
   menu_price_php?: number | null
+  is_chain?: boolean | null
   status: ShopStatus
   submitted_by: string | null
   reviewed_by: string | null

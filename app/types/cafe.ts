@@ -72,6 +72,8 @@ export interface Cafe {
   lat: number
   lng: number
   markerTier: MarkerTier
+  /** Admin-marked big chain. Anything else is a local cafe. */
+  isChain?: boolean
   source?: 'openstreetmap' | 'user' | 'admin' | null
   payment?: CafePayment | null
   seating?: CafeSeating | null

@@ -1,3 +1,4 @@
+import type { Cafe } from '../types/cafe'
 import type { MarkerTier, ShopPlacementKind, ShopPlacementRow } from '../types/shop'
 
 export const STANDARD_CUP_MIN_ZOOM = 14
@@ -47,4 +48,20 @@ export function escapeHtml(value: string): string {
 
 export function standardPinIsDot(zoom: number): boolean {
   return zoom < STANDARD_CUP_MIN_ZOOM
+}
+
+type CafeKind = Pick<Cafe, 'isChain'>
+
+/** Local unless an admin marked the cafe as a big chain. */
+export function isLocalCafe(cafe: CafeKind): boolean {
+  return cafe.isChain !== true
+}
+
+export function cafeKindLabel(cafe: CafeKind): 'Local cafe' | 'Big chain' {
+  return isLocalCafe(cafe) ? 'Local cafe' : 'Big chain'
+}
+
+/** Accessible marker name: "<name>, Local cafe" or "<name>, Big chain". */
+export function cafeMarkerLabel(cafe: Pick<Cafe, 'name' | 'isChain'>): string {
+  return `${cafe.name}, ${cafeKindLabel(cafe)}`
 }

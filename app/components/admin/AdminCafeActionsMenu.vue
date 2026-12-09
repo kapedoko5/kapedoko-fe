@@ -88,7 +88,7 @@ const menuStyle = ref<Record<string, string>>({})
 const uid = useId()
 const triggerId = `kd-cafe-menu-trigger-${uid}`
 const menuId = `kd-cafe-menu-${uid}`
-const actions = computed(() => cafeDeskActions(props.shop.status))
+const actions = computed(() => cafeDeskActions(props.shop.status, props.shop.is_chain))
 const itemId = (index: number) => `${menuId}-item-${index}`
 
 const items = () => {

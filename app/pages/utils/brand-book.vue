@@ -152,7 +152,7 @@
                   <span>
                     <strong>Espresso (artwork only)</strong>
                     <span class="bb-mono">{{ CUP_PIN_FILL }} · not a token</span>
-                    <span class="bb-derived__role">Fill of the cafe map pin and the splash-screen logo.</span>
+                    <span class="bb-derived__role">Fill of the big-chain map pin and the splash-screen logo.</span>
                   </span>
                 </li>
               </ul>
@@ -337,8 +337,12 @@
               <h3>Map pins</h3>
               <ul class="bb-pins">
                 <li>
+                  <span class="bb-pin" v-html="LOCAL_PIN_SVG" />
+                  <span>Local cafe</span>
+                </li>
+                <li>
                   <span class="bb-pin" v-html="CUP_PIN_SVG" />
-                  <span>Cafe</span>
+                  <span>Big chain</span>
                 </li>
                 <li>
                   <span class="bb-pin bb-pin--selected"><img :src="KAPEDOKO_BEAN_PIN_SRC" alt="" width="40" height="44"></span>
@@ -356,15 +360,19 @@
                   <span>Event</span>
                 </li>
                 <li>
+                  <span class="bb-pin-dot bb-pin-dot--local" />
+                  <span>Zoomed out, local</span>
+                </li>
+                <li>
                   <span class="bb-pin-dot" />
-                  <span>Zoomed out</span>
+                  <span>Zoomed out, chain</span>
                 </li>
                 <li>
                   <span class="bb-user-dot" />
                   <span>You</span>
                 </li>
               </ul>
-              <p class="bb-card__note">Espresso circle, white cup, white 3.2px ring. The map is the one place with a soft drop shadow.</p>
+              <p class="bb-card__note">Local cafes (the default): teal rounded square, white cup, orange badge dot. Big chains: espresso circle, white cup. Both carry a white 3.2px ring. The map is the one place with a soft drop shadow.</p>
             </div>
 
             <div class="bb-card bb-card--wide">
@@ -546,7 +554,7 @@ import {
   type BrandColor,
 } from '~/utils/brand-book'
 import { KAPEDOKO_BEAN_PIN_SRC } from '~/utils/logo'
-import { CUP_PIN_FILL, CUP_PIN_SVG, EVENT_PIN_SVG } from '~/utils/map-pins'
+import { CUP_PIN_FILL, CUP_PIN_SVG, EVENT_PIN_SVG, LOCAL_PIN_SVG } from '~/utils/map-pins'
 
 useHead({
   title: 'Brand book — KapéDoko',
@@ -1524,6 +1532,13 @@ const colorUsage = COLOR_USAGE.map((pair) => ({ ...pair, ratio: pairContrast(pai
 }
 
 .bb-pin-dot { width: 10px; height: 10px; }
+
+.bb-pin-dot--local {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--kd-primary);
+}
 
 .bb-user-dot {
   width: 14px;

@@ -209,6 +209,13 @@
             <LocateFixed :size="20" :stroke-width="2" />
           </button>
 
+          <MapPinLegend
+            v-if="mapReady && (!compact || !paneOpen)"
+            class="map-legend"
+            :compact="compact"
+            :show-events="mapEvents.length > 0"
+          />
+
           <button
             v-if="mapReady && !sheetOpen && !detailOpen && !eventDetailOpen"
             type="button"
@@ -257,6 +264,7 @@ import KapeMap from '~/components/map/KapeMap.client.vue'
 import NearbyCafesSheet from '~/components/map/NearbyCafesSheet.vue'
 import CafeDetailSheet from '~/components/map/CafeDetailSheet.vue'
 import EventDetailSheet from '~/components/map/EventDetailSheet.vue'
+import MapPinLegend from '~/components/map/MapPinLegend.vue'
 import type { Cafe } from '~/types/cafe'
 import type { KapeEvent } from '~/types/event'
 import { cafeMatchesQuery } from '~/utils/cafe-search'
@@ -756,6 +764,7 @@ onMounted(() => {
 .map-status,
 .map-note,
 .map-locate,
+.map-legend,
 .map-cta,
 .map-back,
 .map-search,
@@ -1163,6 +1172,25 @@ onMounted(() => {
   animation: map-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Map key: bottom-left. Compact sits level with Recenter, above the CTA. */
+.map-legend {
+  position: absolute;
+  left: 20px;
+  bottom: 24px;
+  z-index: 1;
+  animation: map-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.map-legend.is-compact {
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+}
+
+/* Medium+ with the floating menu: clear the menu and the centered CTA,
+   level with Recenter (layout.css puts it at the same height). */
+html[data-kd-nav="float"] .map-legend:not(.is-compact) {
+  bottom: calc(var(--kd-tabbar-inset) + 60px);
+}
+
 :root.is-android .map-cta {
   height: 48px;
   min-height: 48px;
@@ -1227,6 +1255,7 @@ onMounted(() => {
   .map-search, .map-locate { animation: none; transition: none; }
   .map-cta,
   .map-locate,
+  .map-legend,
   .map-note__you-pulse,
   .map-note-enter-active,
   .map-note-leave-active {

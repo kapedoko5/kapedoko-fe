@@ -3,6 +3,7 @@ import type { ShopRow } from '../types/shop'
 import type { ShopAmenityResolutionRow } from './amenity-status'
 import type { ShopPaymentRow } from './cafe-payment'
 import type { ShopSeatingRow } from './cafe-seating'
+import { mapShopToCafe } from './shop-mapper'
 import {
   APPROVED_SHOP_COLUMNS,
   chunkIds,
@@ -17,6 +18,7 @@ import {
   fetchPages,
   groupAmenityRows,
   groupBadgeRows,
+  isMissingShopChainColumn,
   isMissingShopGalleryColumn,
   isMissingShopThemeColumn,
   POSTGREST_PAGE_SIZE,
@@ -392,6 +394,95 @@ describe('approved shop catalog fetch', () => {
     expect(selects.some((columns) => columns.includes('theme_button_hex'))).toBe(true)
     expect(selects.some((columns) => !columns.includes('theme_button_hex'))).toBe(true)
     resetApprovedShopSelectForTests()
+  })
+
+  test('retries shop catalog without is_chain and treats every cafe as local', async () => {
+    resetApprovedShopSelectForTests()
+    const shops = [shopRow(1)]
+    const selects: string[] = []
+    const missing = { code: '42703', message: 'column shops.is_chain does not exist' }
+    const respond = <T>(data: T) => Promise.resolve(
+      selects.at(-1)?.includes('is_chain')
+        ? { data: null, error: missing }
+        : { data, error: null },
+    )
+    const supabase = {
+      async rpc() {
+        return { data: { amenities: [], payments: [], stats: [], tiers: [] }, error: null }
+      },
+      from() {
+        const builder: Record<string, unknown> = {}
+        const chain = () => builder
+        Object.assign(builder, {
+          select(columns: string) {
+            selects.push(columns)
+            return builder
+          },
+          eq: chain,
+          order: chain,
+          limit: () => respond(shops),
+          range: () => respond(shops),
+          maybeSingle: () => respond(shops[0]),
+        })
+        return builder
+      },
+    }
+
+    expect(isMissingShopChainColumn(missing)).toBe(true)
+    expect(isMissingShopChainColumn({ message: 'Cafe was not found' })).toBe(false)
+    expect(APPROVED_SHOP_COLUMNS).toContain('is_chain')
+    const rows = await fetchApprovedShopRows(supabase)
+    expect(rows).toHaveLength(1)
+    const cafe = await fetchApprovedCafeById(supabase, '', shopId(1))
+    expect(cafe?.id).toBe(shopId(1))
+    expect(cafe?.isChain).toBe(false)
+    const shopSelects = selects.filter((columns) => columns.includes('latitude'))
+    expect(shopSelects[0]).toContain('is_chain')
+    expect(shopSelects.at(-1)).not.toContain('is_chain')
+    // Other optional columns survive the is_chain drop.
+    expect(shopSelects.at(-1)).toContain('menu_price_php')
+    resetApprovedShopSelectForTests()
+  })
+
+  test('detail fetch selects is_chain and maps it onto the cafe', async () => {
+    resetApprovedShopSelectForTests()
+    const selects: string[] = []
+    const supabase = {
+      async rpc() {
+        return { data: { amenities: [], payments: [], stats: [], tiers: [] }, error: null }
+      },
+      from() {
+        const builder: Record<string, unknown> = {}
+        const chain = () => builder
+        Object.assign(builder, {
+          select(columns: string) {
+            selects.push(columns)
+            return builder
+          },
+          eq: chain,
+          in: chain,
+          gt: chain,
+          lte: chain,
+          order: chain,
+          limit: () => Promise.resolve({ data: [], error: null }),
+          range: () => Promise.resolve({ data: [], error: null }),
+          maybeSingle: () => Promise.resolve({ data: { ...shopRow(1), is_chain: true }, error: null }),
+        })
+        return builder
+      },
+    }
+
+    const cafe = await fetchApprovedCafeById(supabase, '', shopId(1))
+    expect(selects[0]).toContain('is_chain')
+    expect(cafe?.isChain).toBe(true)
+    resetApprovedShopSelectForTests()
+  })
+
+  test('mapper defaults to local unless is_chain is exactly true', () => {
+    expect(mapShopToCafe(shopRow(1)).isChain).toBe(false)
+    expect(mapShopToCafe({ ...shopRow(1), is_chain: null }).isChain).toBe(false)
+    expect(mapShopToCafe({ ...shopRow(1), is_chain: false }).isChain).toBe(false)
+    expect(mapShopToCafe({ ...shopRow(1), is_chain: true }).isChain).toBe(true)
   })
 
   test('home fallback only loads active placements flagged for Home', async () => {

@@ -3,6 +3,7 @@ import { isValidWeeklyHours } from './hours'
 import { isValidPhone } from './phone'
 import { logoFileError } from './logo'
 import { menuPriceError } from './admin-vibe-tags'
+import { markChainLabel, markLocalLabel } from './admin-shop-chain'
 import type { ShopStatus, WeeklyHours } from '../types/shop'
 
 export function shopStatusWord(status: ShopStatus): string {
@@ -161,19 +162,33 @@ export function deleteCafeDoneCopy(name: string): string {
   return `${name} was deleted.`
 }
 
-export type CafeDeskAction = 'edit' | 'publish' | 'unpublish' | 'approve' | 'reject' | 'delete'
+export type CafeDeskAction =
+  | 'edit'
+  | 'publish'
+  | 'unpublish'
+  | 'approve'
+  | 'reject'
+  | 'mark-chain'
+  | 'mark-local'
+  | 'delete'
 
-export function cafeDeskActions(status: ShopStatus): CafeDeskAction[] {
+/** Actions that open the confirm dialog. Edit navigates; the type flips save at once. */
+export type CafeDeskConfirmAction = Exclude<CafeDeskAction, 'edit' | 'mark-chain' | 'mark-local'>
+
+export function cafeDeskActions(status: ShopStatus, isChain?: boolean | null): CafeDeskAction[] {
   const actions: CafeDeskAction[] = ['edit']
   if (status === 'pending') actions.push('approve', 'reject')
   if (status === 'hidden') actions.push('publish')
   if (status === 'approved') actions.push('unpublish')
+  actions.push(isChain === true ? 'mark-local' : 'mark-chain')
   actions.push('delete')
   return actions
 }
 
 export function cafeDeskActionLabel(action: CafeDeskAction): string {
   if (action === 'edit') return 'Edit'
+  if (action === 'mark-chain') return markChainLabel()
+  if (action === 'mark-local') return markLocalLabel()
   if (action === 'publish') return 'Publish'
   if (action === 'unpublish') return 'Unpublish'
   if (action === 'approve') return 'Approve'
@@ -185,7 +200,7 @@ export function cafeDeskActionTone(action: CafeDeskAction): 'default' | 'danger'
   return action === 'delete' || action === 'reject' || action === 'unpublish' ? 'danger' : 'default'
 }
 
-export function cafeDeskConfirmTitle(action: Exclude<CafeDeskAction, 'edit'>, name: string): string {
+export function cafeDeskConfirmTitle(action: CafeDeskConfirmAction, name: string): string {
   if (action === 'publish') return `Publish ${name}?`
   if (action === 'unpublish') return `Unpublish ${name}?`
   if (action === 'approve') return `Approve ${name}?`
@@ -193,14 +208,14 @@ export function cafeDeskConfirmTitle(action: Exclude<CafeDeskAction, 'edit'>, na
   return deleteCafeTitle(name)
 }
 
-export function cafeDeskConfirmMessage(action: Exclude<CafeDeskAction, 'edit'>): string {
+export function cafeDeskConfirmMessage(action: CafeDeskConfirmAction): string {
   if (action === 'publish' || action === 'approve') return 'It goes live on Home and Map.'
   if (action === 'unpublish') return 'It leaves Home and Map until you publish it again.'
   if (action === 'reject') return 'It stays off Home and Map. Say why.'
   return deleteCafeMessage()
 }
 
-export function cafeDeskConfirmAction(action: Exclude<CafeDeskAction, 'edit'>): string {
+export function cafeDeskConfirmAction(action: CafeDeskConfirmAction): string {
   if (action === 'publish') return 'Publish'
   if (action === 'unpublish') return 'Unpublish'
   if (action === 'approve') return 'Approve'
@@ -208,7 +223,7 @@ export function cafeDeskConfirmAction(action: Exclude<CafeDeskAction, 'edit'>): 
   return deleteCafeAction()
 }
 
-export function cafeDeskBusyLabel(action: Exclude<CafeDeskAction, 'edit'>): string {
+export function cafeDeskBusyLabel(action: CafeDeskConfirmAction): string {
   if (action === 'publish') return 'Publishing…'
   if (action === 'unpublish') return 'Unpublishing…'
   if (action === 'approve') return 'Approving…'
@@ -216,13 +231,13 @@ export function cafeDeskBusyLabel(action: Exclude<CafeDeskAction, 'edit'>): stri
   return deleteCafeBusyLabel()
 }
 
-export function cafeDeskDoneCopy(action: Exclude<CafeDeskAction, 'edit'>, name: string): string {
+export function cafeDeskDoneCopy(action: CafeDeskConfirmAction, name: string): string {
   if (action === 'publish' || action === 'approve') return `${name} is on Home and Map.`
   if (action === 'unpublish') return `${name} left Home and Map.`
   if (action === 'reject') return `${name} stays off Home and Map.`
   return deleteCafeDoneCopy(name)
 }
 
-export function cafeDeskConfirmVariant(action: Exclude<CafeDeskAction, 'edit'>): 'default' | 'destructive' {
+export function cafeDeskConfirmVariant(action: CafeDeskConfirmAction): 'default' | 'destructive' {
   return action === 'delete' || action === 'reject' || action === 'unpublish' ? 'destructive' : 'default'
 }

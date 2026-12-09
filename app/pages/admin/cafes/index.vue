@@ -52,6 +52,26 @@
             <span class="cafe-count">{{ tally[filter.id] }}</span>
           </button>
         </div>
+        <div class="cafe-filters" role="group" aria-label="Filter by cafe type">
+          <button
+            v-for="filter in kindFilters"
+            :key="filter.id"
+            type="button"
+            class="admin-chip"
+            :class="{ 'is-active': kindFilter === filter.id }"
+            :aria-pressed="kindFilter === filter.id"
+            @click="kindFilter = filter.id"
+          >
+            <span
+              v-if="filter.id !== 'all'"
+              class="cafe-pip"
+              :class="`cafe-pip--${filter.id}`"
+              aria-hidden="true"
+            />
+            {{ filter.label }}
+            <span class="cafe-count">{{ tally[filter.id] }}</span>
+          </button>
+        </div>
       </div>
 
       <AdminCafeLogoDialog
@@ -107,6 +127,7 @@
                   </span>
                 </th>
                 <th>Status</th>
+                <th>Type</th>
                 <th>Address</th>
                 <th>Updated</th>
                 <th>Actions</th>
@@ -140,6 +161,12 @@
                   <span class="cafe-stamp" :class="`cafe-stamp--${shop.status}`">
                     <span class="cafe-stamp__mark" aria-hidden="true" />
                     {{ statusWord(shop.status) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="cafe-stamp" :class="`cafe-stamp--${shop.is_chain ? 'chain' : 'local'}`">
+                    <span class="cafe-stamp__mark" aria-hidden="true" />
+                    {{ cafeTypeStamp(shop.is_chain) }}
                   </span>
                 </td>
                 <td>{{ shop.address }}</td>
@@ -197,10 +224,14 @@
                 @select="onMenuAction(shop, $event)"
               />
             </div>
-            <p>
+            <p class="cafe-stamps">
               <span class="cafe-stamp" :class="`cafe-stamp--${shop.status}`">
                 <span class="cafe-stamp__mark" aria-hidden="true" />
                 {{ statusWord(shop.status) }}
+              </span>
+              <span class="cafe-stamp" :class="`cafe-stamp--${shop.is_chain ? 'chain' : 'local'}`">
+                <span class="cafe-stamp__mark" aria-hidden="true" />
+                {{ cafeTypeStamp(shop.is_chain) }}
               </span>
             </p>
             <p>{{ shop.address }}</p>
@@ -294,7 +325,9 @@ import {
   cafeDeskDoneCopy,
   shopStatusWord,
   type CafeDeskAction,
+  type CafeDeskConfirmAction,
 } from '~/utils/admin-shop'
+import { cafeTypeStamp, shopChainDoneCopy, shopChainDoneTitle, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { requestRejectionReasonError } from '~/utils/cafe-requests'
 import { shopPendingName } from '~/utils/shop-name-review'
 
@@ -307,12 +340,12 @@ const toast = useAdminToast()
 const { ask: askAdmin } = useAdminConfirm()
 const route = useRoute()
 const config = useRuntimeConfig()
-const { shops, counts, status, error, savingId, load, moderate, updateShopLogos, deleteShop } = admin
+const { shops, counts, status, error, savingId, load, moderate, updateShopLogos, deleteShop, setShopChain } = admin
 const publicBase = String(config.public.r2PublicBaseUrl || '')
 const query = ref('')
 const logoShop = ref<ShopRow | null>(null)
 const menuShopId = ref<string | null>(null)
-const pendingAction = ref<{ shop: ShopRow; kind: Exclude<CafeDeskAction, 'edit'> } | null>(null)
+const pendingAction = ref<{ shop: ShopRow; kind: CafeDeskConfirmAction } | null>(null)
 const rejectReason = ref('')
 const rejectIssue = ref('')
 const selectedIds = ref<Set<string>>(new Set())
@@ -335,6 +368,12 @@ const filters = [
   { id: 'pending' as const, label: 'Pending', tone: 'pending' },
   { id: 'rejected' as const, label: 'Rejected', tone: 'rejected' },
 ]
+const kindFilter = ref<'all' | 'local' | 'chain'>('all')
+const kindFilters = [
+  { id: 'all' as const, label: 'All types' },
+  { id: 'local' as const, label: 'Local' },
+  { id: 'chain' as const, label: 'Chains' },
+]
 
 const pending = computed(() => shops.value.filter((shop) => shop.status === 'pending'))
 const nameReviews = computed(() =>
@@ -355,11 +394,15 @@ const tally = computed(() => ({
   hidden: shops.value.filter((shop) => shop.status === 'hidden').length,
   pending: pending.value.length,
   rejected: shops.value.filter((shop) => shop.status === 'rejected').length,
+  local: shops.value.filter((shop) => shop.is_chain !== true).length,
+  chain: shops.value.filter((shop) => shop.is_chain === true).length,
 }))
 const visible = computed(() => {
   const term = query.value.trim().toLowerCase()
   return shops.value.filter((shop) => {
     if (statusFilter.value !== 'all' && shop.status !== statusFilter.value) return false
+    if (kindFilter.value === 'local' && shop.is_chain === true) return false
+    if (kindFilter.value === 'chain' && shop.is_chain !== true) return false
     if (!term) return true
     return `${shop.name} ${shop.address}`.toLowerCase().includes(term)
   })
@@ -387,7 +430,7 @@ const toggleMenu = (id: string) => {
   menuShopId.value = menuShopId.value === id ? null : id
 }
 
-watch([query, statusFilter], () => {
+watch([query, statusFilter, kindFilter], () => {
   page.value = 1
   closeMenu()
 })
@@ -508,8 +551,24 @@ watch(pageTick, (state) => {
   if (pageTickEl.value) pageTickEl.value.indeterminate = state === 'some'
 })
 
+// Type flips save at once (no confirm): they only change the map pin.
+const setKind = async (shop: ShopRow, isChain: boolean) => {
+  try {
+    await setShopChain([shop.id], isChain)
+    const copy = shopChainDoneCopy(shop.name, isChain)
+    stampNotice.value = copy
+    toast.success(shopChainDoneTitle(isChain), copy)
+  } catch (err) {
+    toast.error('Could not change the cafe type', err, adminActionErrorMessage(err, shopChainErrorFallback()))
+  }
+}
+
 const onMenuAction = (shop: ShopRow, action: Exclude<CafeDeskAction, 'edit'>) => {
   closeMenu()
+  if (action === 'mark-chain' || action === 'mark-local') {
+    void setKind(shop, action === 'mark-chain')
+    return
+  }
   rejectReason.value = ''
   rejectIssue.value = ''
   pendingAction.value = { shop, kind: action }
@@ -678,6 +737,15 @@ onIonViewWillEnter(() => {
   background: var(--kd-destructive);
 }
 
+.cafe-pip--local {
+  border-radius: 2px;
+  background: var(--kd-primary);
+}
+
+.cafe-pip--chain {
+  background: var(--kd-ink);
+}
+
 .cafe-count {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -782,6 +850,31 @@ onIonViewWillEnter(() => {
 
 .cafe-stamp--rejected .cafe-stamp__mark {
   background: var(--kd-destructive);
+}
+
+.cafe-stamp--local {
+  background: color-mix(in srgb, var(--kd-primary) 16%, #faf8f5);
+  color: var(--kd-primary);
+}
+
+.cafe-stamp--local .cafe-stamp__mark {
+  border-radius: 2px;
+  background: var(--kd-primary);
+}
+
+.cafe-stamp--chain {
+  background: color-mix(in srgb, var(--kd-ink) 10%, #faf8f5);
+  color: var(--kd-ink);
+}
+
+.cafe-stamp--chain .cafe-stamp__mark {
+  background: var(--kd-ink);
+}
+
+.cafe-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .cafe-when {

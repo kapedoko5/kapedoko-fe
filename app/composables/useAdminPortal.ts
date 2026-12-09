@@ -26,6 +26,7 @@ import {
   uniqueDeletableAdminObjectKeys,
 } from '~/utils/admin-shop'
 import { missingAdDestinationSqlCopy } from '~/utils/admin-ads'
+import { missingShopChainSqlCopy, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { assignedVibeTagIdsForPrice, vibeIdsWithoutBudgetFriendly, vibeTagLabelTaken, vibeTagWriteError } from '~/utils/admin-vibe-tags'
 import { missingPartnershipSqlCopy } from '~/utils/admin-placements'
 import { placementFeaturesPayload } from '~/utils/placement-features'
@@ -860,6 +861,42 @@ export function useAdminData() {
     }
   }
 
+  /**
+   * Big chain / local flag. Optimistic on the desk list; only is_chain is
+   * merged back, so callers holding a form keyed on updated_at keep edits.
+   */
+  const setShopChain = async (shopIds: string[], isChain: boolean) => {
+    const ids = [...new Set(shopIds)]
+    if (ids.length === 0) throw new Error('Choose at least one cafe.')
+    // Snapshot of the flag only, so a revert never undoes unrelated edits.
+    const snapshot = new Map(shops.value.filter((item) => ids.includes(item.id)).map((item) => [item.id, item.is_chain]))
+    const wanted = new Set(ids)
+    shops.value = shops.value.map((item) => (wanted.has(item.id) ? { ...item, is_chain: isChain } : item))
+    savingId.value = ids.length === 1 ? ids[0]! : 'chain'
+    try {
+      const { data, error: rpcError } = await supabase.rpc('admin_set_shop_chain', {
+        p_shop_ids: ids,
+        p_is_chain: isChain,
+      })
+      if (rpcError) {
+        throw new Error(missingShopChainSqlCopy(rpcError.message || '') || rpcError.message || shopChainErrorFallback())
+      }
+      const rows = (Array.isArray(data) ? data : data ? [data] : []) as Pick<ShopRow, 'id' | 'is_chain'>[]
+      const flags = new Map(rows.map((row) => [row.id, row.is_chain === true]))
+      shops.value = shops.value.map((item) => (
+        flags.has(item.id) ? { ...item, is_chain: flags.get(item.id) } : item
+      ))
+      return rows.map((row) => ({ id: row.id, isChain: row.is_chain === true }))
+    } catch (err) {
+      shops.value = shops.value.map((item) => (
+        snapshot.has(item.id) ? { ...item, is_chain: snapshot.get(item.id) } : item
+      ))
+      throw err
+    } finally {
+      savingId.value = null
+    }
+  }
+
   const updateShopLogo = async (
     shop: ShopRow,
     input: { logoFile: File | null; logoObjectKey: string | null },
@@ -1330,6 +1367,7 @@ export function useAdminData() {
     updateShopLogo,
     updateShopLogos,
     applyShopTheme,
+    setShopChain,
     deleteShop,
     resolveReport,
     saveAd,

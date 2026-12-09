@@ -93,10 +93,10 @@ describe('admin cafe validation', () => {
   })
 
   test('lists contextual desk actions for each listing status', () => {
-    expect(cafeDeskActions('approved')).toEqual(['edit', 'unpublish', 'delete'])
-    expect(cafeDeskActions('hidden')).toEqual(['edit', 'publish', 'delete'])
-    expect(cafeDeskActions('pending')).toEqual(['edit', 'approve', 'reject', 'delete'])
-    expect(cafeDeskActions('rejected')).toEqual(['edit', 'delete'])
+    expect(cafeDeskActions('approved')).toEqual(['edit', 'unpublish', 'mark-chain', 'delete'])
+    expect(cafeDeskActions('hidden')).toEqual(['edit', 'publish', 'mark-chain', 'delete'])
+    expect(cafeDeskActions('pending')).toEqual(['edit', 'approve', 'reject', 'mark-chain', 'delete'])
+    expect(cafeDeskActions('rejected')).toEqual(['edit', 'mark-chain', 'delete'])
     expect(cafeDeskActionLabel('unpublish')).toBe('Unpublish')
     expect(cafeDeskConfirmTitle('publish', 'Yardstick Coffee')).toBe('Publish Yardstick Coffee?')
     expect(cafeDeskConfirmMessage('unpublish')).toMatch(/leaves Home and Map/)

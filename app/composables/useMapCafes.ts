@@ -63,6 +63,7 @@ export function useMapCafes() {
         && prev.name === merged.name
         && prev.status === merged.status
         && prev.markerTier === merged.markerTier
+        && prev.isChain === merged.isChain
         && prev.image === merged.image
         && prev.reviews === merged.reviews
         && prev.busyness === merged.busyness

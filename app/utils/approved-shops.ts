@@ -44,19 +44,22 @@ const APPROVED_SHOP_COLUMNS_CORE =
 const APPROVED_SHOP_GALLERY_COLUMNS = 'gallery_object_keys'
 const APPROVED_SHOP_THEME_COLUMNS = 'theme_button_hex,theme_text_hex,theme_background_hex'
 const APPROVED_SHOP_PRICE_COLUMNS = 'menu_price_php'
+const APPROVED_SHOP_CHAIN_COLUMNS = 'is_chain'
 
 export const APPROVED_SHOP_COLUMNS =
-  `${APPROVED_SHOP_COLUMNS_CORE},${APPROVED_SHOP_PRICE_COLUMNS},${APPROVED_SHOP_GALLERY_COLUMNS},${APPROVED_SHOP_THEME_COLUMNS}`
+  `${APPROVED_SHOP_COLUMNS_CORE},${APPROVED_SHOP_PRICE_COLUMNS},${APPROVED_SHOP_GALLERY_COLUMNS},${APPROVED_SHOP_THEME_COLUMNS},${APPROVED_SHOP_CHAIN_COLUMNS}`
 
 let includeGalleryColumns = true
 let includeThemeColumns = true
 let includeMenuPriceColumns = true
+let includeChainColumns = true
 
 function shopColumnSelect(): string {
   const extra = [
     includeMenuPriceColumns ? APPROVED_SHOP_PRICE_COLUMNS : '',
     includeGalleryColumns ? APPROVED_SHOP_GALLERY_COLUMNS : '',
     includeThemeColumns ? APPROVED_SHOP_THEME_COLUMNS : '',
+    includeChainColumns ? APPROVED_SHOP_CHAIN_COLUMNS : '',
   ].filter(Boolean)
   return extra.length ? `${APPROVED_SHOP_COLUMNS_CORE},${extra.join(',')}` : APPROVED_SHOP_COLUMNS_CORE
 }
@@ -91,10 +94,16 @@ export function isMissingShopThemeColumn(error: unknown): boolean {
   return isMissingColumn(error, 'theme_button_hex|theme_text_hex|theme_background_hex')
 }
 
+/** Before db/20261210_shop_is_chain.sql every cafe reads as local. */
+export function isMissingShopChainColumn(error: unknown): boolean {
+  return isMissingColumn(error, 'is_chain')
+}
+
 export function resetApprovedShopSelectForTests(): void {
   includeGalleryColumns = true
   includeThemeColumns = true
   includeMenuPriceColumns = true
+  includeChainColumns = true
 }
 
 function dropOptionalShopColumns(error: unknown): boolean {
@@ -108,6 +117,10 @@ function dropOptionalShopColumns(error: unknown): boolean {
   }
   if (includeMenuPriceColumns && isMissingMenuPriceColumn(error)) {
     includeMenuPriceColumns = false
+    return true
+  }
+  if (includeChainColumns && isMissingShopChainColumn(error)) {
+    includeChainColumns = false
     return true
   }
   return false

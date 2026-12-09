@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  cafeKindLabel,
+  cafeMarkerLabel,
   effectiveMarkerTier,
+  isLocalCafe,
   escapeHtml,
   markerTierToKind,
   pinLabel,
@@ -79,5 +82,22 @@ describe('map pin copy', () => {
   test('uses dots below the cup zoom', () => {
     expect(standardPinIsDot(13)).toBe(true)
     expect(standardPinIsDot(14)).toBe(false)
+  })
+})
+
+describe('local vs big chain', () => {
+  test('anything not explicitly a chain is local', () => {
+    expect(isLocalCafe({})).toBe(true)
+    expect(isLocalCafe({ isChain: undefined })).toBe(true)
+    expect(isLocalCafe({ isChain: null as unknown as boolean })).toBe(true)
+    expect(isLocalCafe({ isChain: false })).toBe(true)
+    expect(isLocalCafe({ isChain: true })).toBe(false)
+  })
+
+  test('labels the kind for screen readers', () => {
+    expect(cafeKindLabel({ isChain: false })).toBe('Local cafe')
+    expect(cafeKindLabel({ isChain: true })).toBe('Big chain')
+    expect(cafeMarkerLabel({ name: 'Tasa & Tala' })).toBe('Tasa & Tala, Local cafe')
+    expect(cafeMarkerLabel({ name: 'Starbucks Marikina', isChain: true })).toBe('Starbucks Marikina, Big chain')
   })
 })

@@ -207,6 +207,7 @@ export function mapShopToCafe(
     lat: Number(shop.latitude),
     lng: Number(shop.longitude),
     markerTier,
+    isChain: shop.is_chain === true,
     source: shop.source ?? null,
     payment: payment ?? null,
     seating: seating ?? null,

@@ -75,6 +75,38 @@
           @transferred="onOwnerTransferred"
           @claim-removed="onClaimRemoved"
         />
+        <section class="cafe-type" aria-labelledby="cafe-type-title">
+          <div class="cafe-type__mast">
+            <h3 id="cafe-type-title">Cafe type</h3>
+            <p id="cafe-type-lede" class="cafe-type__lede">{{ cafeTypeLede() }}</p>
+          </div>
+          <div
+            class="cafe-type__options"
+            role="radiogroup"
+            aria-labelledby="cafe-type-title"
+            aria-describedby="cafe-type-lede"
+            :aria-busy="savingKind"
+          >
+            <label
+              v-for="choice in kindChoices"
+              :key="choice"
+              class="cafe-type__option"
+              :class="[`cafe-type__option--${choice}`, { 'is-checked': currentKind === choice }]"
+            >
+              <input
+                type="radio"
+                name="cafe-type"
+                :value="choice"
+                :checked="currentKind === choice"
+                :disabled="savingKind || saving || acting"
+                @change="onKindChange(choice)"
+              />
+              <span class="cafe-type__swatch" aria-hidden="true" />
+              <span>{{ cafeTypeOptionLabel(choice) }}</span>
+            </label>
+          </div>
+          <p v-if="kindError" class="admin-error" role="alert">{{ kindError }}</p>
+        </section>
         <p v-if="formError" class="admin-error" role="alert">{{ formError }}</p>
         <AdminCafeForm
           :key="`${shop.id}-${shop.updated_at}`"
@@ -156,6 +188,15 @@ import {
   shopPendingName,
 } from '~/utils/shop-name-review'
 import { adminActionErrorMessage } from '~/utils/admin-feedback'
+import {
+  cafeKindChoice,
+  cafeTypeLede,
+  cafeTypeOptionLabel,
+  shopChainDoneCopy,
+  shopChainDoneTitle,
+  shopChainErrorFallback,
+  type CafeKindChoice,
+} from '~/utils/admin-shop-chain'
 import { shopIdFromRoute } from '~/utils/approved-shops'
 
 definePageMeta({
@@ -165,7 +206,7 @@ definePageMeta({
 const route = useRoute()
 const ionRouter = useIonRouter()
 const admin = useAdminData()
-const { error, updateShop, moderate, deleteShop, fetchShopPoster, publishShopPoster, endShopPoster, reviewOwnerShopName } = admin
+const { error, updateShop, moderate, deleteShop, fetchShopPoster, publishShopPoster, endShopPoster, reviewOwnerShopName, setShopChain } = admin
 const toast = useAdminToast()
 const saving = ref(false)
 const acting = ref(false)
@@ -176,6 +217,10 @@ const livePoster = ref<ShopPosterRow | null>(null)
 const pendingPoster = ref<ShopPosterRow | null>(null)
 const pendingNameReview = ref<boolean | null>(null)
 const lookingUp = ref(true)
+const savingKind = ref(false)
+const kindError = ref('')
+const kindChoices: CafeKindChoice[] = ['local', 'chain']
+const currentKind = computed(() => cafeKindChoice(shop.value?.is_chain))
 
 function resolveShopId(): string {
   const param = route.params.id
@@ -237,6 +282,29 @@ const onOwnerTransferred = (payload: { cafeName: string; personName: string }) =
 
 const onClaimRemoved = (payload: { cafeName: string }) => {
   toast.success('Claim removed', removeClaimDoneCopy(payload.cafeName))
+}
+
+// Saves at once. Only is_chain is patched locally: copying the returned
+// updated_at would remount AdminCafeForm (keyed on it) and drop unsaved edits.
+const onKindChange = async (choice: CafeKindChoice) => {
+  const current = shop.value
+  if (!current || savingKind.value) return
+  const next = choice === 'chain'
+  const previous = current.is_chain === true
+  if (next === previous) return
+  kindError.value = ''
+  savingKind.value = true
+  shop.value = { ...current, is_chain: next }
+  try {
+    await setShopChain([current.id], next)
+    toast.success(shopChainDoneTitle(next), shopChainDoneCopy(current.name, next))
+  } catch (err) {
+    if (shop.value?.id === current.id) shop.value = { ...shop.value, is_chain: previous }
+    kindError.value = adminActionErrorMessage(err, shopChainErrorFallback())
+    toast.error('Could not change the cafe type', kindError.value)
+  } finally {
+    savingKind.value = false
+  }
 }
 
 const onSave = async (payload: Parameters<typeof updateShop>[1]) => {
@@ -375,6 +443,106 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.cafe-type {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 34%, transparent);
+  border-radius: 16px;
+  background: #faf8f5;
+  color: var(--kd-ink);
+}
+
+.cafe-type__mast {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cafe-type__mast h3,
+.cafe-type__lede {
+  margin: 0;
+}
+
+.cafe-type__mast h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.cafe-type__lede {
+  color: color-mix(in srgb, var(--kd-ink) 78%, #faf8f5);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.cafe-type__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cafe-type__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cafe-type__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.cafe-type__option:has(input:focus-visible) {
+  outline: 2px solid var(--kd-primary);
+  outline-offset: 2px;
+}
+
+.cafe-type__option:has(input:disabled) {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.cafe-type__option.is-checked {
+  border-color: var(--kd-primary);
+  box-shadow: inset 0 0 0 1px var(--kd-primary);
+}
+
+.cafe-type__option--chain.is-checked {
+  border-color: var(--kd-ink);
+  box-shadow: inset 0 0 0 1px var(--kd-ink);
+}
+
+.cafe-type__swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--kd-white);
+  border-radius: 4px;
+  background: var(--kd-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--kd-ink) 22%, transparent);
+}
+
+.cafe-type__option--chain .cafe-type__swatch {
+  border-radius: 999px;
+  background: #372d25;
 }
 
 .cafe-editor :deep(.cafe-owner--desk) {

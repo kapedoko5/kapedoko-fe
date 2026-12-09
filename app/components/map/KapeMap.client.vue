@@ -14,8 +14,8 @@ import type { MarkerTier } from '~/types/shop'
 import type { GeoBounds } from '~/utils/geography'
 import { destinationPoint, distanceMeters, MAP_VIEW_RADIUS_M, SEARCH_RADIUS_M } from '~/utils/geo'
 import { KAPEDOKO_BEAN_PIN_SRC, KAPEDOKO_MARK_SRC, isKapedokoMark } from '~/utils/logo'
-import { CUP_PIN_SVG as CUP_SVG, EVENT_PIN_SVG } from '~/utils/map-pins'
-import { escapeHtml, pinLabel, standardPinIsDot } from '~/utils/marker-tier'
+import { CUP_PIN_SVG as CUP_SVG, EVENT_PIN_SVG, LOCAL_PIN_SVG } from '~/utils/map-pins'
+import { cafeMarkerLabel, escapeHtml, isLocalCafe, pinLabel, standardPinIsDot } from '~/utils/marker-tier'
 
 const COINCIDENT_THRESHOLD_M = 30
 const COINCIDENT_OFFSET_M = 45
@@ -75,7 +75,9 @@ const selectedHtml = () =>
     <img src="${KAPEDOKO_BEAN_PIN_SRC}" alt="" width="32" height="36" />
   </span>`
 
-const cupHtml = () => `<span class="kd-cafe-pin__mark" aria-hidden="true">${CUP_SVG}</span>`
+/** Local cafes get the teal square pin; big chains keep the espresso cup. */
+const cupHtml = (cafe: Cafe) =>
+  `<span class="kd-cafe-pin__mark" aria-hidden="true">${isLocalCafe(cafe) ? LOCAL_PIN_SVG : CUP_SVG}</span>`
 
 const eventMarkHtml = () => `<span class="kd-event-pin__mark" aria-hidden="true">${EVENT_PIN_SVG}</span>`
 
@@ -97,7 +99,8 @@ const makeEventIcon = (event: KapeEvent, selected: boolean, entering = false) =>
   })
 }
 
-const dotHtml = () => `<span class="kd-cafe-pin__dot" aria-hidden="true"></span>`
+const dotHtml = (cafe: Cafe) =>
+  `<span class="kd-cafe-pin__dot${isLocalCafe(cafe) ? ' kd-cafe-pin__dot--local' : ''}" aria-hidden="true"></span>`
 
 const promotedHtml = (cafe: Cafe) => {
   const logo = cafeLogoSrc(cafe)
@@ -105,14 +108,15 @@ const promotedHtml = (cafe: Cafe) => {
     ? `<span class="kd-cafe-pin__mark kd-cafe-pin__mark--promo" aria-hidden="true">
         <img src="${escapeHtml(logo)}" alt="" width="44" height="44" onerror="this.onerror=null;this.src='${KAPEDOKO_MARK_SRC}'" />
       </span>`
-    : cupHtml()
+    : cupHtml(cafe)
   return labeledHtml(mark, cafe.name)
 }
 
 const iconKey = (cafe: Cafe, selected: boolean, zoom: number) => {
   const tier = cafeTier(cafe)
   const band = !selected && tier === 'standard' && standardPinIsDot(zoom) ? 'dot' : 'cup'
-  return `${tier}|${selected ? 'sel' : 'idle'}|${band}|${cafeLogoSrc(cafe) ?? ''}|${cafe.name}`
+  const kind = isLocalCafe(cafe) ? 'local' : 'chain'
+  return `${tier}|${kind}|${selected ? 'sel' : 'idle'}|${band}|${cafeLogoSrc(cafe) ?? ''}|${cafe.name}`
 }
 
 const pinZIndex = (cafe: Cafe, selected: boolean) => {
@@ -120,7 +124,9 @@ const pinZIndex = (cafe: Cafe, selected: boolean) => {
   const tier = cafeTier(cafe)
   if (tier === 'promoted') return 650
   if (tier === 'partner') return 520
-  return standardPinIsDot(map?.getZoom() ?? 16) ? 280 : 400
+  const local = isLocalCafe(cafe)
+  if (standardPinIsDot(map?.getZoom() ?? 16)) return local ? 300 : 280
+  return local ? 420 : 400
 }
 
 const makeCafeIcon = (cafe: Cafe, selected: boolean, entering = false) => {
@@ -129,11 +135,12 @@ const makeCafeIcon = (cafe: Cafe, selected: boolean, entering = false) => {
   const classes = ['leaflet-div-icon', 'kd-cafe-pin']
   if (selected) classes.push('is-selected')
   if (entering) classes.push('is-entering')
+  if (!selected && isLocalCafe(cafe)) classes.push('kd-cafe-pin--local')
   if (!selected && tier === 'standard' && standardPinIsDot(zoom)) classes.push('kd-cafe-pin--dot')
   if (!selected && tier === 'partner') classes.push('kd-cafe-pin--partner', 'kd-cafe-pin--labeled')
   if (!selected && tier === 'promoted') classes.push('kd-cafe-pin--promoted', 'kd-cafe-pin--labeled')
 
-  let html = cupHtml()
+  let html = cupHtml(cafe)
   let width = 36
   let height = 36
   let anchor: [number, number] = [18, 18]
@@ -149,12 +156,12 @@ const makeCafeIcon = (cafe: Cafe, selected: boolean, entering = false) => {
     height = 74
     anchor = [48, 26]
   } else if (tier === 'partner') {
-    html = labeledHtml(cupHtml(), cafe.name)
+    html = labeledHtml(cupHtml(cafe), cafe.name)
     width = 96
     height = 66
     anchor = [48, 22]
   } else if (standardPinIsDot(zoom)) {
-    html = dotHtml()
+    html = dotHtml(cafe)
     width = 18
     height = 18
     anchor = [9, 9]
@@ -166,6 +173,14 @@ const makeCafeIcon = (cafe: Cafe, selected: boolean, entering = false) => {
     iconSize: [width, height],
     iconAnchor: anchor,
   })
+}
+
+/** Leaflet only sets title; screen readers also get the kind and a button role. */
+const applyMarkerA11y = (marker: Marker, label: string) => {
+  const el = marker.getElement()
+  if (!el) return
+  el.setAttribute('aria-label', label)
+  el.setAttribute('role', 'button')
 }
 
 const makeUserIcon = () => {
@@ -285,14 +300,16 @@ const syncCafes = () => {
     const existing = cafeMarkers.get(cafe.id)
 
     if (!existing) {
+      const label = cafeMarkerLabel(cafe)
       const marker = L.marker(latlng, {
         icon: makeCafeIcon(cafe, selected, true),
-        title: cafe.name,
+        title: label,
         keyboard: true,
         zIndexOffset: pinZIndex(cafe, selected),
       })
       marker.on('click', () => emit('select', cafe.id))
       marker.addTo(map)
+      applyMarkerA11y(marker, label)
       cafeMarkers.set(cafe.id, marker)
       cafeMarkerKey.set(cafe.id, nextKey)
       window.setTimeout(() => {
@@ -304,7 +321,11 @@ const syncCafes = () => {
         existing.setLatLng(latlng)
       }
       if (cafeMarkerKey.get(cafe.id) !== nextKey) {
+        const label = cafeMarkerLabel(cafe)
+        // setIcon re-renders the element and copies options.title onto it.
+        existing.options.title = label
         existing.setIcon(makeCafeIcon(cafe, selected, false))
+        applyMarkerA11y(existing, label)
         existing.setZIndexOffset(pinZIndex(cafe, selected))
         cafeMarkerKey.set(cafe.id, nextKey)
       }
@@ -522,7 +543,7 @@ watch(
 watch(
   () =>
     props.cafes
-      .map((cafe) => `${cafe.id}:${cafe.markerTier}:${cafe.image}:${cafe.name}`)
+      .map((cafe) => `${cafe.id}:${cafe.markerTier}:${isLocalCafe(cafe) ? 'local' : 'chain'}:${cafe.image}:${cafe.name}`)
       .join('|'),
   () => syncCafes(),
 )
@@ -647,8 +668,13 @@ defineExpose({
 }
 
 .kape-map :deep(.kd-cafe-pin.is-selected:focus-visible),
-.kape-map :deep(.kd-cafe-pin--labeled:focus-visible) {
+.kape-map :deep(.kd-cafe-pin--labeled:focus-visible),
+.kape-map :deep(.kd-cafe-pin--local:focus-visible) {
   border-radius: 8px;
+}
+
+.kape-map :deep(.kd-cafe-pin--local.kd-cafe-pin--dot:focus-visible) {
+  border-radius: 4px;
 }
 
 .kape-map :deep(.kd-cafe-pin__stack) {
@@ -781,6 +807,15 @@ defineExpose({
   height: 10px;
   border-radius: 999px;
   background: var(--kd-accent);
+  border: 2px solid var(--kd-white);
+  box-shadow: 0 2px 6px var(--kd-shadow);
+}
+
+.kape-map :deep(.kd-cafe-pin__dot--local) {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--kd-primary);
   border: 2px solid var(--kd-white);
   box-shadow: 0 2px 6px var(--kd-shadow);
 }
