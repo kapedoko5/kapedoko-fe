@@ -5,7 +5,8 @@
         class="map-screen"
         :class="{
           'is-ready': mapReady,
-          'is-sheet-open': sheetOpen || detailOpen || eventDetailOpen,
+          'is-sheet-open': paneOpen,
+          'is-sheet-tall': detailOpen || eventDetailOpen,
         }"
       >
         <div class="map-placeholder" aria-hidden="true" />
@@ -210,8 +211,11 @@
           </button>
 
           <MapPinLegend
-            v-if="mapReady && (!compact || !paneOpen)"
+            v-if="mapReady"
             class="map-legend"
+            :class="{ 'is-hidden': paneOpen }"
+            :aria-hidden="paneOpen ? 'true' : undefined"
+            :inert="paneOpen"
             :compact="compact"
             :show-events="mapEvents.length > 0"
           />
@@ -1124,8 +1128,24 @@ onMounted(() => {
   transform: translateY(-8px);
 }
 
+.map-screen {
+  /* Visible height of the sheet at its resting (peek) breakpoint. */
+  --map-sheet-peek: 28vh;
+}
+
+.map-screen.is-sheet-tall {
+  --map-sheet-peek: 62vh;
+}
+
 .map-locate {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), bottom 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Compact: the lift is a compositor-only `translate`, timed like Ionic's
+     sheet. `translate` is separate from `transform`, so the map-rise
+     animation (fill: both) cannot pin it. Medium+ still moves
+     bottom/right beside the side pane (layout.css). */
+  transition:
+    translate 500ms cubic-bezier(0.32, 0.72, 0, 1),
+    bottom 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    right 320ms cubic-bezier(0.16, 1, 0.3, 1);
   min-width: 48px;
   position: absolute;
   right: 20px;
@@ -1144,8 +1164,9 @@ onMounted(() => {
   animation: map-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.map-screen.is-sheet-open .map-locate {
-  bottom: calc(52vh + 16px);
+/* Rest position is safe-area + 76px; lift it to sit 16px above the sheet. */
+html[data-kd-layout="compact"] .map-screen.is-sheet-open .map-locate {
+  translate: 0 calc(60px + env(safe-area-inset-bottom) - var(--map-sheet-peek));
 }
 
 .map-cta {
@@ -1178,7 +1199,16 @@ onMounted(() => {
   left: 20px;
   bottom: 24px;
   z-index: 1;
-  animation: map-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* `backwards`, not `both`: a held fill would pin opacity and block the fade. */
+  animation: map-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition: opacity 200ms ease-out, visibility 0s linear 0s;
+}
+
+.map-legend.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms ease-out, visibility 0s linear 200ms;
 }
 
 .map-legend.is-compact {
@@ -1256,11 +1286,13 @@ html[data-kd-nav="float"] .map-legend:not(.is-compact) {
   .map-cta,
   .map-locate,
   .map-legend,
+  .map-legend.is-hidden,
   .map-note__you-pulse,
   .map-note-enter-active,
   .map-note-leave-active {
     animation: none;
     transition-duration: 1ms;
+    transition-delay: 0s;
   }
 
   .map-note__you-pulse--late {

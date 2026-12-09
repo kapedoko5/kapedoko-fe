@@ -4,7 +4,7 @@ import { CUP_PIN_FILL, CUP_PIN_SVG, LOCAL_PIN_FILL, LOCAL_PIN_SVG } from './map-
 describe('map pin artwork', () => {
   test('local pin is a brand-teal rounded square with an orange badge', () => {
     expect(LOCAL_PIN_FILL).toBe('#1F6F6B')
-    expect(LOCAL_PIN_SVG).toContain('<rect')
+    expect(LOCAL_PIN_SVG).toContain('<circle')
     expect(LOCAL_PIN_SVG).toContain(`fill="${LOCAL_PIN_FILL}"`)
     expect(LOCAL_PIN_SVG).toContain('#D9793B')
     expect(LOCAL_PIN_SVG).toContain('viewBox="0 0 40 40"')

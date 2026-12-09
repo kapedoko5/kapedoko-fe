@@ -668,13 +668,8 @@ defineExpose({
 }
 
 .kape-map :deep(.kd-cafe-pin.is-selected:focus-visible),
-.kape-map :deep(.kd-cafe-pin--labeled:focus-visible),
-.kape-map :deep(.kd-cafe-pin--local:focus-visible) {
+.kape-map :deep(.kd-cafe-pin--labeled:focus-visible) {
   border-radius: 8px;
-}
-
-.kape-map :deep(.kd-cafe-pin--local.kd-cafe-pin--dot:focus-visible) {
-  border-radius: 4px;
 }
 
 .kape-map :deep(.kd-cafe-pin__stack) {
@@ -814,7 +809,6 @@ defineExpose({
 .kape-map :deep(.kd-cafe-pin__dot--local) {
   width: 11px;
   height: 11px;
-  border-radius: 3px;
   background: var(--kd-primary);
   border: 2px solid var(--kd-white);
   box-shadow: 0 2px 6px var(--kd-shadow);
