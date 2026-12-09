@@ -404,6 +404,16 @@ const focusCafe = (cafe: Cafe, extraBottom = 0, extraEnd = 0) => {
   focusPoint(cafe, extraBottom, extraEnd)
 }
 
+const flyToPlace = (point: { lat: number; lng: number }, zoom = 14) => {
+  if (!map) return
+  const target: [number, number] = [point.lat, point.lng]
+  if (prefersReducedMotion()) {
+    map.setView(target, zoom, { animate: false })
+    return
+  }
+  map.flyTo(target, zoom, { duration: 1.4 })
+}
+
 const emitView = () => {
   if (!map) return
   const bounds = map.getBounds()
@@ -575,6 +585,7 @@ defineExpose({
   recenter: () => fitToRadius(),
   focusCafe,
   focusEvent: focusPoint,
+  flyToPlace,
   invalidate,
 })
 </script>

@@ -156,6 +156,8 @@
           </header>
 
           <div class="map-status">
+            <MapCityTabs :cities="nearbyCities" :active-id="activeCityId" @select="onSelectCity" />
+
             <Transition name="map-note">
               <div
                 v-if="usingFallback && locationStatus !== 'requesting'"
@@ -269,6 +271,8 @@ import NearbyCafesSheet from '~/components/map/NearbyCafesSheet.vue'
 import CafeDetailSheet from '~/components/map/CafeDetailSheet.vue'
 import EventDetailSheet from '~/components/map/EventDetailSheet.vue'
 import MapPinLegend from '~/components/map/MapPinLegend.vue'
+import MapCityTabs from '~/components/map/MapCityTabs.vue'
+import type { MapCity } from '~/utils/map-cities'
 import type { Cafe } from '~/types/cafe'
 import type { KapeEvent } from '~/types/event'
 import { cafeMatchesQuery } from '~/utils/cafe-search'
@@ -316,8 +320,12 @@ const mapRef = ref<{
   recenter: () => void
   focusCafe: (cafe: { lat: number; lng: number }, extraBottom?: number, extraEnd?: number) => void
   focusEvent: (event: { lat: number; lng: number }, extraBottom?: number, extraEnd?: number) => void
+  flyToPlace: (point: { lat: number; lng: number }, zoom?: number) => void
   invalidate: () => void
 } | null>(null)
+const activeCityId = ref<string | null>(null)
+const { cities: nearbyCities, load: loadCities } = useCafeCities(center)
+onMounted(loadCities)
 
 const mapSettled = computed(() => mapReady.value || tilesFailed.value)
 const mapCenter = computed(() => (location.value ? center.value : null))
@@ -381,7 +389,7 @@ const distances = computed(() => {
   )
 })
 
-const headerPad = 188
+const headerPad = 232
 const paneOpen = computed(() => sheetOpen.value || detailOpen.value || eventDetailOpen.value)
 useSidePaneGutter(paneOpen)
 const bottomPad = computed(() => {
@@ -605,7 +613,14 @@ const retryTiles = () => {
   mapEpoch.value += 1
 }
 
+const onSelectCity = (city: MapCity) => {
+  activeCityId.value = city.id
+  selectedId.value = null
+  mapRef.value?.flyToPlace(city)
+}
+
 const recenter = () => {
+  activeCityId.value = null
   mapRef.value?.recenter()
 }
 

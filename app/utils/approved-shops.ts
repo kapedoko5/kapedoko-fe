@@ -572,6 +572,27 @@ export async function fetchApprovedPickerRows(supabase: ShopClient): Promise<Pic
   return rows.filter((shop) => shop.status === 'approved')
 }
 
+export interface ApprovedShopLocation {
+  id: string
+  address: string
+  latitude: number
+  longitude: number
+}
+
+/** Address and coordinates only, paged past the PostgREST 1000-row cap. */
+export async function fetchApprovedShopLocations(
+  supabase: ShopClient,
+): Promise<ApprovedShopLocation[]> {
+  return fetchPages<ApprovedShopLocation>((from, to) =>
+    supabase
+      .from('shops')
+      .select('id,address,latitude,longitude')
+      .eq('status', 'approved')
+      .order('id')
+      .range(from, to),
+  )
+}
+
 export async function fetchApprovedShopRows(
   supabase: ShopClient,
   options: {
