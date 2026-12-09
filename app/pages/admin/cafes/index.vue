@@ -9,6 +9,15 @@
       :claim-count="counts.pendingClaims"
     >
       <template #actions>
+        <button
+          type="button"
+          class="admin-btn admin-btn--ghost"
+          :aria-pressed="bulkMode"
+          :disabled="busy"
+          @click="toggleBulk"
+        >
+          {{ bulkMode ? 'Done ticking' : 'Tick cafes' }}
+        </button>
         <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/cafes/import">Import CSV</NuxtLink>
         <NuxtLink class="admin-btn" to="/admin/cafes/new">Add cafe</NuxtLink>
       </template>
@@ -74,6 +83,31 @@
         </div>
       </div>
 
+      <div v-if="bulkMode && !logoShop" class="cafe-bulk cafe-board" role="group" aria-label="Bulk cafe type">
+        <p class="cafe-bulk__count" aria-live="polite">{{ bulkTickedCountLabel(selectedIds.size) }}</p>
+        <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy" @click="tickPaged">
+          This page
+        </button>
+        <button
+          v-if="visible.length > 0"
+          type="button"
+          class="admin-btn admin-btn--ghost"
+          :disabled="busy"
+          @click="tickVisible"
+        >
+          {{ bulkSelectAllLabel(visible.length) }}
+        </button>
+        <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy || selectedIds.size === 0" @click="selectedIds = new Set()">
+          Clear ticks
+        </button>
+        <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkSetKind(false)">
+          {{ bulkMarkLabel(false) }}
+        </button>
+        <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkSetKind(true)">
+          {{ bulkMarkLabel(true) }}
+        </button>
+      </div>
+
       <AdminCafeLogoDialog
         class="cafe-stamp-pad"
         :shop="logoShop"
@@ -106,14 +140,14 @@
 
       <p v-if="visible.length === 0" class="admin-meta">No cafes match that search.</p>
 
-      <div v-else ref="ledgerEl" class="admin-ledger cafe-board" :class="{ 'is-stamping': Boolean(logoShop) }">
+      <div v-else ref="ledgerEl" class="admin-ledger cafe-board" :class="{ 'is-stamping': ticking }">
         <div class="admin-table-wrap">
           <table class="admin-table">
             <thead>
               <tr>
                 <th>
                   <span class="cafe-heading">
-                    <label v-if="logoShop" class="cafe-tick">
+                    <label v-if="ticking" class="cafe-tick">
                       <input
                         ref="pageTickEl"
                         type="checkbox"
@@ -137,12 +171,12 @@
               <tr v-for="shop in paged" :key="shop.id" :class="{ 'is-ticked': selectedIds.has(shop.id) }">
                 <td>
                   <div class="cafe-identity">
-                    <label v-if="logoShop" class="cafe-tick">
+                    <label v-if="ticking" class="cafe-tick">
                       <input
                         type="checkbox"
                         :checked="selectedIds.has(shop.id)"
                         :disabled="busy"
-                        :aria-label="`Also stamp onto ${shop.name}`"
+                        :aria-label="tickLabel(shop.name)"
                         @change="toggleTick(shop.id, ($event.target as HTMLInputElement).checked)"
                       />
                     </label>
@@ -194,12 +228,12 @@
             :class="{ 'is-ticked': selectedIds.has(shop.id) }"
           >
             <div class="cafe-identity">
-              <label v-if="logoShop" class="cafe-tick">
+              <label v-if="ticking" class="cafe-tick">
                 <input
                   type="checkbox"
                   :checked="selectedIds.has(shop.id)"
                   :disabled="busy"
-                  :aria-label="`Also stamp onto ${shop.name}`"
+                  :aria-label="tickLabel(shop.name)"
                   @change="toggleTick(shop.id, ($event.target as HTMLInputElement).checked)"
                 />
               </label>
@@ -327,7 +361,18 @@ import {
   type CafeDeskAction,
   type CafeDeskConfirmAction,
 } from '~/utils/admin-shop'
-import { cafeTypeStamp, shopChainDoneCopy, shopChainDoneTitle, shopChainErrorFallback } from '~/utils/admin-shop-chain'
+import {
+  bulkChainConfirmMessage,
+  bulkChainConfirmTitle,
+  bulkChainDoneCopy,
+  bulkChainDoneTitle,
+  bulkChainNothingCopy,
+  bulkMarkLabel,
+  bulkSelectAllLabel,
+  bulkTickedCountLabel,
+  cafeTypeStamp,
+  missingShopChainSqlCopy,
+  shopChainDoneCopy, shopChainDoneTitle, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { requestRejectionReasonError } from '~/utils/cafe-requests'
 import { shopPendingName } from '~/utils/shop-name-review'
 
@@ -349,6 +394,8 @@ const pendingAction = ref<{ shop: ShopRow; kind: CafeDeskConfirmAction } | null>
 const rejectReason = ref('')
 const rejectIssue = ref('')
 const selectedIds = ref<Set<string>>(new Set())
+const bulkMode = ref(false)
+const ticking = computed(() => Boolean(logoShop.value) || bulkMode.value)
 const stampNotice = ref('')
 const pageTickEl = ref<HTMLInputElement | null>(null)
 const statusFilter = ref<'all' | ShopStatus>(Number(route.query.imported) > 0 ? 'hidden' : 'all')
@@ -551,6 +598,45 @@ watch(pageTick, (state) => {
   if (pageTickEl.value) pageTickEl.value.indeterminate = state === 'some'
 })
 
+const tickLabel = (name: string) => (logoShop.value ? `Also stamp onto ${name}` : `Tick ${name}`)
+
+const toggleBulk = () => {
+  bulkMode.value = !bulkMode.value
+  if (!bulkMode.value) selectedIds.value = new Set()
+}
+
+const bulkSetKind = async (isChain: boolean) => {
+  // Skip cafes already in the target state.
+  const targets = selectedShops.value.filter((shop) => (shop.is_chain === true) !== isChain)
+  if (targets.length === 0) {
+    const copy = bulkChainNothingCopy(isChain)
+    stampNotice.value = copy
+    toast.success('Nothing to change', copy)
+    return
+  }
+  const choice = await askAdmin({
+    title: bulkChainConfirmTitle(targets.length, isChain),
+    message: bulkChainConfirmMessage(targets.length),
+    confirmLabel: isChain ? 'Mark as big chain' : 'Mark as local',
+    variant: 'default',
+  })
+  if (!choice.confirmed) return
+  try {
+    await setShopChain(targets.map((shop) => shop.id), isChain)
+    const copy = bulkChainDoneCopy(targets.length, isChain)
+    stampNotice.value = copy
+    toast.success(bulkChainDoneTitle(isChain), copy)
+    selectedIds.value = new Set()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : ''
+    toast.error(
+      'Could not change the cafe type',
+      err,
+      missingShopChainSqlCopy(message) || adminActionErrorMessage(err, 'Could not change the cafe type. Try again.'),
+    )
+  }
+}
+
 // Type flips save at once (no confirm): they only change the map pin.
 const setKind = async (shop: ShopRow, isChain: boolean) => {
   try {
@@ -680,6 +766,20 @@ onIonViewWillEnter(() => {
 .cafe-board.admin-ledger.is-stamping tr.is-ticked td,
 .admin-card.is-ticked {
   background: color-mix(in srgb, var(--kd-accent) 12%, #faf8f5);
+}
+
+.cafe-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cafe-bulk__count {
+  margin: 0 4px 0 0;
+  color: var(--kd-ink);
+  font-size: 0.7875rem;
+  font-weight: 700;
 }
 
 .cafe-board.admin-toolbar {

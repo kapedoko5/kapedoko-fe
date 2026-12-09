@@ -26,7 +26,7 @@ import {
   uniqueDeletableAdminObjectKeys,
 } from '~/utils/admin-shop'
 import { missingAdDestinationSqlCopy } from '~/utils/admin-ads'
-import { missingShopChainSqlCopy, shopChainErrorFallback } from '~/utils/admin-shop-chain'
+import { bulkChainPartialCopy, chunkShopIds, missingShopChainSqlCopy, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { assignedVibeTagIdsForPrice, vibeIdsWithoutBudgetFriendly, vibeTagLabelTaken, vibeTagWriteError } from '~/utils/admin-vibe-tags'
 import { missingPartnershipSqlCopy } from '~/utils/admin-placements'
 import { placementFeaturesPayload } from '~/utils/placement-features'
@@ -873,24 +873,37 @@ export function useAdminData() {
     const wanted = new Set(ids)
     shops.value = shops.value.map((item) => (wanted.has(item.id) ? { ...item, is_chain: isChain } : item))
     savingId.value = ids.length === 1 ? ids[0]! : 'chain'
+    // The RPC takes 1-200 ids, so large picks go in sequential batches. A
+    // failed batch and every batch after it are reverted; saved ones stay.
+    const batches = chunkShopIds(ids)
+    const done: { id: string; isChain: boolean }[] = []
+    let saved = 0
     try {
-      const { data, error: rpcError } = await supabase.rpc('admin_set_shop_chain', {
-        p_shop_ids: ids,
-        p_is_chain: isChain,
-      })
-      if (rpcError) {
-        throw new Error(missingShopChainSqlCopy(rpcError.message || '') || rpcError.message || shopChainErrorFallback())
+      for (const batch of batches) {
+        const { data, error: rpcError } = await supabase.rpc('admin_set_shop_chain', {
+          p_shop_ids: batch,
+          p_is_chain: isChain,
+        })
+        if (rpcError) {
+          throw new Error(missingShopChainSqlCopy(rpcError.message || '') || rpcError.message || shopChainErrorFallback())
+        }
+        const rows = (Array.isArray(data) ? data : data ? [data] : []) as Pick<ShopRow, 'id' | 'is_chain'>[]
+        const flags = new Map(rows.map((row) => [row.id, row.is_chain === true]))
+        shops.value = shops.value.map((item) => (
+          flags.has(item.id) ? { ...item, is_chain: flags.get(item.id) } : item
+        ))
+        for (const row of rows) done.push({ id: row.id, isChain: row.is_chain === true })
+        saved += batch.length
+        for (const id of batch) snapshot.delete(id)
       }
-      const rows = (Array.isArray(data) ? data : data ? [data] : []) as Pick<ShopRow, 'id' | 'is_chain'>[]
-      const flags = new Map(rows.map((row) => [row.id, row.is_chain === true]))
-      shops.value = shops.value.map((item) => (
-        flags.has(item.id) ? { ...item, is_chain: flags.get(item.id) } : item
-      ))
-      return rows.map((row) => ({ id: row.id, isChain: row.is_chain === true }))
+      return done
     } catch (err) {
       shops.value = shops.value.map((item) => (
         snapshot.has(item.id) ? { ...item, is_chain: snapshot.get(item.id) } : item
       ))
+      if (saved > 0 && err instanceof Error) {
+        throw new Error(bulkChainPartialCopy(err.message, saved, ids.length))
+      }
       throw err
     } finally {
       savingId.value = null

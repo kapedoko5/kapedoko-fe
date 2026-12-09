@@ -45,3 +45,59 @@ export function missingShopChainSqlCopy(message: string): string | null {
   if (!/admin_set_shop_chain|is_chain/i.test(message)) return null
   return 'Apply db/20261210_shop_is_chain.sql in the SQL editor, then try again.'
 }
+
+/** admin_set_shop_chain accepts 1-200 ids per call. */
+export const SHOP_CHAIN_BATCH_SIZE = 200
+
+/** Split ids into de-duplicated batches the RPC will accept. */
+export function chunkShopIds(ids: readonly string[], size = SHOP_CHAIN_BATCH_SIZE): string[][] {
+  const unique = [...new Set(ids)]
+  const step = Math.max(1, Math.floor(size))
+  const batches: string[][] = []
+  for (let i = 0; i < unique.length; i += step) batches.push(unique.slice(i, i + step))
+  return batches
+}
+
+function cafeCount(count: number): string {
+  return count === 1 ? '1 cafe' : `${count} cafes`
+}
+
+export function bulkSelectAllLabel(count: number): string {
+  return `Select all ${cafeCount(count)}`
+}
+
+export function bulkTickedCountLabel(count: number): string {
+  return count === 0 ? 'No cafes ticked' : `${cafeCount(count)} ticked`
+}
+
+export function bulkMarkLabel(isChain: boolean): string {
+  return isChain ? 'Mark ticked as big chain' : 'Mark ticked as local'
+}
+
+export function bulkChainConfirmTitle(count: number, isChain: boolean): string {
+  return `Mark ${cafeCount(count)} as ${isChain ? 'big chain' : 'local'}?`
+}
+
+export function bulkChainConfirmMessage(count: number): string {
+  return count === 1
+    ? 'Its map pin changes right away.'
+    : 'Their map pins change right away.'
+}
+
+export function bulkChainDoneTitle(isChain: boolean): string {
+  return isChain ? 'Marked as big chain' : 'Marked as local'
+}
+
+export function bulkChainDoneCopy(count: number, isChain: boolean): string {
+  return `${cafeCount(count)} now ${count === 1 ? 'shows a' : 'show'} ${isChain ? 'big chain' : 'local'} pin${count === 1 ? '' : 's'} on Map.`
+}
+
+export function bulkChainNothingCopy(isChain: boolean): string {
+  return `Every ticked cafe is already ${isChain ? 'a big chain' : 'local'}.`
+}
+
+/** Appended to the error when some batches saved before a later one failed. */
+export function bulkChainPartialCopy(message: string, saved: number, total: number): string {
+  if (saved <= 0) return message
+  return `${message} ${saved} of ${total} saved before it stopped; the rest were put back.`
+}

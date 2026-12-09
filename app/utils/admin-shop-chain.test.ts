@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  bulkChainConfirmMessage,
+  bulkChainConfirmTitle,
+  bulkChainDoneCopy,
+  bulkChainPartialCopy,
+  bulkSelectAllLabel,
+  bulkTickedCountLabel,
+  chunkShopIds,
   cafeKindChoice,
   cafeTypeLede,
   cafeTypeOptionLabel,
@@ -58,5 +65,31 @@ describe('cafe desk type actions', () => {
     expect(cafeDeskActionLabel('mark-local')).toBe('Mark as local')
     expect(cafeDeskActionTone('mark-chain')).toBe('default')
     expect(cafeDeskActionTone('mark-local')).toBe('default')
+  })
+})
+
+describe('bulk cafe type helpers', () => {
+  test('chunks into batches of 200 and de-duplicates', () => {
+    const ids = Array.from({ length: 450 }, (_, i) => `id-${i}`)
+    const batches = chunkShopIds([...ids, 'id-0'])
+    expect(batches.map((b) => b.length)).toEqual([200, 200, 50])
+    expect(chunkShopIds([])).toEqual([])
+    expect(chunkShopIds(['a', 'b', 'c'], 2)).toEqual([['a', 'b'], ['c']])
+  })
+
+  test('copy states the count and resulting kind', () => {
+    expect(bulkSelectAllLabel(87)).toBe('Select all 87 cafes')
+    expect(bulkSelectAllLabel(1)).toBe('Select all 1 cafe')
+    expect(bulkTickedCountLabel(0)).toBe('No cafes ticked')
+    expect(bulkChainConfirmTitle(87, true)).toBe('Mark 87 cafes as big chain?')
+    expect(bulkChainConfirmTitle(1, false)).toBe('Mark 1 cafe as local?')
+    expect(bulkChainConfirmMessage(87)).toBe('Their map pins change right away.')
+    expect(bulkChainDoneCopy(3, false)).toBe('3 cafes now show local pins on Map.')
+    expect(bulkChainDoneCopy(1, true)).toBe('1 cafe now shows a big chain pin on Map.')
+  })
+
+  test('partial failure copy only mentions saved batches when some saved', () => {
+    expect(bulkChainPartialCopy('Boom.', 0, 300)).toBe('Boom.')
+    expect(bulkChainPartialCopy('Boom.', 200, 300)).toContain('200 of 300 saved')
   })
 })
