@@ -46,6 +46,15 @@ describe('upload image optimizer', () => {
     expect(uploadOptimizePreset('amenity-proof').keepAlpha).toBe(false)
   })
 
+  test('sizes stamp card backgrounds for a 1.586:1 face', () => {
+    const preset = uploadOptimizePreset('stamp-card')
+    expect(preset.maxEdge).toBe(1400)
+    expect(preset.maxBytes).toBe(4 * 1024 * 1024)
+    expect(preset.keepAlpha).toBe(false)
+    expect(fitWithin(4000, 2522, preset.maxEdge)).toEqual({ width: 1400, height: 883 })
+    expect(uploadSizeError('stamp-card')).toMatch(/4 MB/)
+  })
+
   test('names the encoded file from the original stem', () => {
     expect(optimizedFileName('fast.com.png', 'image/jpeg')).toBe('fast.com.jpg')
     expect(extensionForMime('image/webp')).toBe('webp')

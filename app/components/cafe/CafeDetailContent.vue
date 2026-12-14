@@ -236,6 +236,8 @@
       </div>
       </div>
 
+      <CafeStampCardSection :cafe-id="cafe.id" :cafe-name="cafe.name" :variant="variant" :preview="preview" />
+
       <div v-if="cafe.poster" class="cafe-detail__poster">
         <button
           type="button"
@@ -517,6 +519,7 @@ import {
 } from '~/utils/admin-vibe-tags'
 import CafeBadgeChip from '~/components/cafe/CafeBadgeChip.vue'
 import CafeOwnerCard from '~/components/cafe/CafeOwnerCard.vue'
+import CafeStampCardSection from '~/components/loyalty/CafeStampCardSection.vue'
 import CafePinMap from '~/components/map/CafePinMap.client.vue'
 import type { Cafe } from '~/types/cafe'
 import { cafeThemeStyle } from '~/utils/cafe-theme'

@@ -14,6 +14,16 @@
           :shop-name="shopNameForClaim"
         />
 
+        <!-- [cafe-counter] Phase 4: scan stamp cards and vouchers at the counter. -->
+        <NuxtLink v-if="ownedShops.length" class="owner-desk__counter" to="/app/counter">
+          <span class="owner-desk__counter-copy">
+            <strong>Cafe counter</strong>
+            <span>Scan customers’ stamp cards and redeem rewards.</span>
+          </span>
+          <span class="owner-desk__counter-go" aria-hidden="true">Open</span>
+        </NuxtLink>
+        <!-- [/cafe-counter] -->
+
         <section class="owner-desk__shelf" aria-labelledby="owner-shelf-title">
           <h2 id="owner-shelf-title">Cafes you manage</h2>
           <p v-if="ownedShops.length === 0" class="owner-empty">
@@ -84,6 +94,56 @@ onMounted(() => {
   font-weight: 700;
   line-height: 1.2;
 }
+
+/* [cafe-counter] */
+.owner-desk__counter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 34%, transparent);
+  border-radius: 16px;
+  background: #faf8f5;
+  color: var(--kd-ink);
+  text-decoration: none;
+}
+
+.owner-desk__counter:hover,
+.owner-desk__counter:active {
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--kd-ink) 18%, transparent);
+}
+
+.owner-desk__counter:focus-visible {
+  outline: 2px solid var(--kd-primary);
+  outline-offset: 2px;
+}
+
+.owner-desk__counter-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7875rem;
+  line-height: 1.3;
+}
+
+.owner-desk__counter-copy strong {
+  font-size: 0.95rem;
+}
+
+.owner-desk__counter-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--kd-accent);
+  color: var(--kd-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+/* [/cafe-counter] */
 
 .owner-desk__labels {
   display: grid;

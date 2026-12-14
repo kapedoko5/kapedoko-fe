@@ -7,6 +7,8 @@ export const OWNER_NAV = [
   { id: 'analytics', label: 'Analytics', href: '/owner/analytics' },
   { id: 'ads', label: 'Ad Poster', href: '/owner/ads' },
   { id: 'theme', label: 'Theme', href: '/owner/theme' },
+  { id: 'stamp-cards', label: 'Stamp cards', href: '/owner/stamp-cards' },
+  { id: 'staff', label: 'Counter staff', href: '/owner/staff' },
   { id: 'claims', label: 'Claims', href: '/owner/claims' },
 ] as const
 
@@ -29,6 +31,8 @@ export function ownerNavIdFromPath(path: string): OwnerNavId {
   if (current.startsWith('/owner/analytics')) return 'analytics'
   if (current.startsWith('/owner/ads')) return 'ads'
   if (current.startsWith('/owner/theme')) return 'theme'
+  if (current.startsWith('/owner/stamp-cards')) return 'stamp-cards'
+  if (current.startsWith('/owner/staff')) return 'staff'
   if (current.startsWith('/owner/claims')) return 'claims'
   return 'desk'
 }
@@ -41,6 +45,9 @@ export function ownerBackNav(path: string): OwnerBackNav | null {
   }
   if (current.startsWith('/owner/analytics/') && current !== '/owner/analytics/') {
     return { to: '/owner/analytics', label: 'Analytics' }
+  }
+  if (current.startsWith('/owner/stamp-cards/')) {
+    return { to: '/owner/stamp-cards', label: 'Stamp cards' }
   }
   return null
 }

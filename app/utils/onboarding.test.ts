@@ -37,6 +37,8 @@ describe('onboarding gate', () => {
     expect(shouldShowOnboarding('/admin', false)).toBe(false)
     expect(shouldShowOnboarding('/app', true)).toBe(false)
     expect(shouldShowOnboarding('/', true)).toBe(false)
+    expect(shouldShowOnboarding('/app/counter', false)).toBe(false)
+    expect(shouldShowOnboarding('/app/counter/join/abc', false)).toBe(false)
   })
 
   test('treats only the stored done value as finished', () => {

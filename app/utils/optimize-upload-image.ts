@@ -7,6 +7,7 @@ export type UploadPurpose =
   | 'event-image'
   | 'badge-icon'
   | 'amenity-proof'
+  | 'stamp-card'
 
 export const UPLOAD_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 export const UPLOAD_PICK_MAX_BYTES = 20 * 1024 * 1024
@@ -45,6 +46,12 @@ const PRESETS: Record<UploadPurpose, UploadOptimizePreset> = {
     maxBytes: 2 * 1024 * 1024,
     quality: 0.92,
     keepAlpha: true,
+  },
+  'stamp-card': {
+    maxEdge: 1400,
+    maxBytes: 4 * 1024 * 1024,
+    quality: 0.9,
+    keepAlpha: false,
   },
   'badge-icon': {
     maxEdge: 512,
@@ -118,6 +125,7 @@ export function uploadSizeError(purpose: UploadPurpose): string {
   if (purpose === 'badge-icon') return 'Keep the icon under 2 MB.'
   if (purpose === 'shop-poster') return 'Keep the poster under 4 MB.'
   if (purpose === 'ad-banner') return 'Keep the banner under 4 MB.'
+  if (purpose === 'stamp-card') return 'Keep the card image under 4 MB.'
   return 'Keep the photo under 4 MB.'
 }
 

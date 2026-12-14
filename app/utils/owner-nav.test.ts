@@ -23,6 +23,16 @@ describe('owner nav', () => {
     expect(OWNER_NAV.map((item) => item.id)).toContain('theme')
     expect(OWNER_NAV.find((item) => item.id === 'theme')?.href).toBe('/owner/theme')
     expect(ownerNavIdFromPath('/owner/claims/?x=1')).toBe('claims')
+    expect(ownerNavIdFromPath('/owner/stamp-cards')).toBe('stamp-cards')
+    expect(ownerNavIdFromPath('/owner/stamp-cards/new')).toBe('stamp-cards')
+    expect(ownerNavIdFromPath('/owner/stamp-cards/11111111-1111-4111-8111-111111111111')).toBe('stamp-cards')
+    expect(ownerNavIdFromPath('/owner/staff')).toBe('staff')
+    expect(OWNER_NAV.find((item) => item.id === 'stamp-cards')).toEqual({
+      id: 'stamp-cards',
+      label: 'Stamp cards',
+      href: '/owner/stamp-cards',
+    })
+    expect(OWNER_NAV.find((item) => item.id === 'staff')?.href).toBe('/owner/staff')
   })
 
   test('sends nested cafe editors back to the cafe shelf', () => {
@@ -41,6 +51,14 @@ describe('owner nav', () => {
       to: '/owner/analytics',
       label: 'Analytics',
     })
+    expect(ownerBackNav('/owner/stamp-cards')).toBeNull()
+    expect(ownerBackNav('/owner/stamp-cards/')).toBeNull()
+    expect(ownerBackNav('/owner/stamp-cards/new')).toEqual({ to: '/owner/stamp-cards', label: 'Stamp cards' })
+    expect(ownerBackNav('/owner/stamp-cards/11111111-1111-4111-8111-111111111111')).toEqual({
+      to: '/owner/stamp-cards',
+      label: 'Stamp cards',
+    })
+    expect(ownerBackNav('/owner/staff')).toBeNull()
   })
 
   test('knows desk versus login paths', () => {

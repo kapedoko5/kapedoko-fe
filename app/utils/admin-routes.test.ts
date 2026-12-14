@@ -16,6 +16,7 @@ describe('admin routes', () => {
       '/admin/ads',
       '/admin/events',
       '/admin/badges',
+      '/admin/stamp-cards',
       '/admin/vibe-tags',
       '/admin/price-marks',
       '/admin/theme',
@@ -40,6 +41,9 @@ describe('admin routes', () => {
     expect(adminNavIdFromPath('/admin/events/new')).toBe('events')
     expect(adminNavIdFromPath('/admin/badges')).toBe('badges')
     expect(adminNavIdFromPath('/admin/badges/new')).toBe('badges')
+    expect(adminNavIdFromPath('/admin/stamp-cards')).toBe('stamp-cards')
+    expect(adminNavIdFromPath('/admin/stamp-cards/new')).toBe('stamp-cards')
+    expect(adminNavIdFromPath('/admin/stamp-cards/staff')).toBe('stamp-cards')
     expect(adminNavIdFromPath('/admin/vibe-tags')).toBe('vibe-tags')
     expect(adminNavIdFromPath('/admin/vibe-tags/new')).toBe('vibe-tags')
     expect(adminNavIdFromPath('/admin/price-marks')).toBe('price-marks')
@@ -55,6 +59,8 @@ describe('admin routes', () => {
     expect(staffNav('admin').map((item) => item.id)).toContain('analytics')
     expect(staffNav('admin').map((item) => item.id)).toContain('verifications')
     expect(staffNav('auditor').map((item) => item.id)).not.toContain('analytics')
+    expect(staffNav('auditor').map((item) => item.id)).not.toContain('stamp-cards')
+    expect(staffNav('admin').map((item) => item.id)).toContain('stamp-cards')
   })
 
   test('nested cafe pages return to the cafes index', () => {
@@ -109,6 +115,16 @@ describe('admin routes', () => {
     })
   })
 
+  test('nested stamp card pages return to the stamp cards index', () => {
+    expect(adminBackNav('/admin/stamp-cards')).toBeNull()
+    expect(adminBackNav('/admin/stamp-cards/new')).toEqual({ to: '/admin/stamp-cards', label: 'Stamp cards' })
+    expect(adminBackNav('/admin/stamp-cards/staff')).toEqual({ to: '/admin/stamp-cards', label: 'Stamp cards' })
+    expect(adminBackNav('/admin/stamp-cards/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')).toEqual({
+      to: '/admin/stamp-cards',
+      label: 'Stamp cards',
+    })
+  })
+
   test('nested vibe tag pages return to the vibe tags index', () => {
     expect(adminBackNav('/admin/vibe-tags')).toBeNull()
     expect(adminBackNav('/admin/vibe-tags/new')).toEqual({ to: '/admin/vibe-tags', label: 'Vibe tags' })
@@ -133,6 +149,7 @@ describe('admin routes', () => {
     expect(adminBackNav('/admin/users')).toBeNull()
     expect(adminBackNav('/admin/events')).toBeNull()
     expect(adminBackNav('/admin/badges')).toBeNull()
+    expect(adminBackNav('/admin/stamp-cards')).toBeNull()
     expect(adminBackNav('/admin/vibe-tags')).toBeNull()
     expect(adminBackNav('/admin/price-marks')).toBeNull()
     expect(adminBackNav('/admin/theme')).toBeNull()

@@ -83,7 +83,7 @@
         </div>
       </div>
 
-      <div v-if="bulkMode && !logoShop" class="cafe-bulk cafe-board" role="group" aria-label="Bulk cafe type">
+      <div v-if="bulkMode && !logoShop" class="cafe-bulk cafe-board" role="group" aria-label="Bulk cafe actions">
         <p class="cafe-bulk__count" aria-live="polite">{{ bulkTickedCountLabel(selectedIds.size) }}</p>
         <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy" @click="tickPaged">
           This page
@@ -99,6 +99,9 @@
         </button>
         <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy || selectedIds.size === 0" @click="selectedIds = new Set()">
           Clear ticks
+        </button>
+        <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkPublish">
+          {{ bulkPublishLabel(publishTargets.length) }}
         </button>
         <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkSetKind(false)">
           {{ bulkMarkLabel(false) }}
@@ -356,6 +359,12 @@ import {
   cafeDeskConfirmMessage,
   cafeDeskConfirmTitle,
   cafeDeskConfirmVariant,
+  bulkPublishConfirmMessage,
+  bulkPublishConfirmTitle,
+  bulkPublishDoneCopy,
+  bulkPublishLabel,
+  bulkPublishNothingCopy,
+  bulkPublishTargets,
   cafeDeskDoneCopy,
   shopStatusWord,
   type CafeDeskAction,
@@ -385,7 +394,7 @@ const toast = useAdminToast()
 const { ask: askAdmin } = useAdminConfirm()
 const route = useRoute()
 const config = useRuntimeConfig()
-const { shops, counts, status, error, savingId, load, moderate, updateShopLogos, deleteShop, setShopChain } = admin
+const { shops, counts, status, error, savingId, load, moderate, moderateMany, updateShopLogos, deleteShop, setShopChain } = admin
 const publicBase = String(config.public.r2PublicBaseUrl || '')
 const query = ref('')
 const logoShop = ref<ShopRow | null>(null)
@@ -468,6 +477,7 @@ const logoSourcesStatus = computed(() => {
 const busy = computed(() => Boolean(savingId.value))
 const pageTick = computed(() => logoTickState(paged.value.map((shop) => shop.id), selectedIds.value))
 const selectedShops = computed(() => shops.value.filter((shop) => selectedIds.value.has(shop.id)))
+const publishTargets = computed(() => bulkPublishTargets(selectedShops.value))
 
 const closeMenu = () => {
   menuShopId.value = null
@@ -603,6 +613,36 @@ const tickLabel = (name: string) => (logoShop.value ? `Also stamp onto ${name}` 
 const toggleBulk = () => {
   bulkMode.value = !bulkMode.value
   if (!bulkMode.value) selectedIds.value = new Set()
+}
+
+const bulkPublish = async () => {
+  const targets = publishTargets.value
+  if (targets.length === 0) {
+    const copy = bulkPublishNothingCopy()
+    stampNotice.value = copy
+    toast.success('Nothing to publish', copy)
+    return
+  }
+  const choice = await askAdmin({
+    title: bulkPublishConfirmTitle(targets.length),
+    message: bulkPublishConfirmMessage(targets.length, selectedShops.value.length - targets.length),
+    confirmLabel: 'Publish',
+    variant: 'default',
+  })
+  if (!choice.confirmed) return
+  try {
+    const done = await moderateMany(targets, 'approved')
+    const copy = bulkPublishDoneCopy(done.length)
+    stampNotice.value = copy
+    toast.success('Published', copy)
+    selectedIds.value = new Set()
+  } catch (err) {
+    // Cafes that did save are already updated; drop them from the ticks.
+    const next = new Set(selectedIds.value)
+    for (const shop of shops.value) if (shop.status === 'approved') next.delete(shop.id)
+    selectedIds.value = next
+    toast.error('Could not publish these cafes', err, adminActionErrorMessage(err, 'Could not publish these cafes.'))
+  }
 }
 
 const bulkSetKind = async (isChain: boolean) => {

@@ -12,6 +12,7 @@ export const ADMIN_NAV = [
   { id: 'ads', label: 'Ads', href: '/admin/ads' },
   { id: 'events', label: 'Events', href: '/admin/events' },
   { id: 'badges', label: 'Badges', href: '/admin/badges' },
+  { id: 'stamp-cards', label: 'Stamp cards', href: '/admin/stamp-cards' },
   { id: 'vibe-tags', label: 'Vibe tags', href: '/admin/vibe-tags' },
   { id: 'price-marks', label: 'Price marks', href: '/admin/price-marks' },
   { id: 'theme', label: 'Theme', href: '/admin/theme' },
@@ -76,6 +77,10 @@ export function adminBackNav(
     return { to: '/admin/badges', label: 'Badges' }
   }
 
+  if (current.startsWith('/admin/stamp-cards/') && current !== '/admin/stamp-cards/') {
+    return { to: '/admin/stamp-cards', label: 'Stamp cards' }
+  }
+
   if (current.startsWith('/admin/vibe-tags/') && current !== '/admin/vibe-tags/') {
     return { to: '/admin/vibe-tags', label: 'Vibe tags' }
   }
@@ -103,6 +108,7 @@ export function adminNavIdFromPath(path: string): (typeof ADMIN_NAV)[number]['id
   if (path.startsWith('/admin/ads')) return 'ads'
   if (path.startsWith('/admin/events')) return 'events'
   if (path.startsWith('/admin/badges')) return 'badges'
+  if (path.startsWith('/admin/stamp-cards')) return 'stamp-cards'
   if (path.startsWith('/admin/vibe-tags')) return 'vibe-tags'
   if (path.startsWith('/admin/price-marks')) return 'price-marks'
   if (path.startsWith('/admin/theme')) return 'theme'

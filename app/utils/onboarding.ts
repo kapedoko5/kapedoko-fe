@@ -15,6 +15,8 @@ export function onboardingFlagIsSet(value: string | null | undefined): boolean {
 export function shouldShowOnboarding(path: string, finished: boolean): boolean {
   if (finished) return false
   if (path.startsWith('/app/onboarding')) return false
+  // Cafe counter (cashier tool and staff invite links) never waits behind the customer tour.
+  if (path === '/app/counter' || path.startsWith('/app/counter/')) return false
   if (path.startsWith('/app')) return true
   return false
 }
