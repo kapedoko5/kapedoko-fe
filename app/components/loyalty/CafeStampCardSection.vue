@@ -76,9 +76,16 @@
     <p v-if="!signedIn" :id="`${uid}-gate`" class="kd-cafe-stamp__hint">
       Sign in to keep your stamps. We’ll bring you back here.
     </p>
-    <p v-else-if="hidden > 0" class="kd-cafe-stamp__hint">
-      {{ hidden }} more {{ hidden === 1 ? 'card' : 'cards' }} here. Add one to see it in your wallet.
-    </p>
+    <button
+      v-if="hiddenCount > 0 || showAll"
+      type="button"
+      class="kd-cafe-stamp__more"
+      :aria-expanded="showAll"
+      :tabindex="preview ? -1 : undefined"
+      @click="showAll = !showAll"
+    >
+      {{ showAll ? 'Show fewer cards' : `Show ${hiddenCount} more ${hiddenCount === 1 ? 'card' : 'cards'}` }}
+    </button>
     <p class="kd-cafe-stamp__sr" aria-live="polite">{{ announcement }}</p>
   </section>
 </template>
@@ -132,8 +139,9 @@ const announcement = ref('')
 const signedIn = computed(() => Boolean(authUserId(user.value)))
 const validId = computed(() => isShopId(props.cafeId))
 const cards = computed(() => (validId.value ? cardsFor(props.cafeId.trim()) : []))
-const shown = computed(() => cards.value.slice(0, MAX_SHOWN))
-const hidden = computed(() => Math.max(0, cards.value.length - MAX_SHOWN))
+const showAll = ref(false)
+const shown = computed(() => (showAll.value ? cards.value : cards.value.slice(0, MAX_SHOWN)))
+const hiddenCount = computed(() => Math.max(0, cards.value.length - MAX_SHOWN))
 
 const listEl = ref<HTMLElement | null>(null)
 const listWidth = ref(0)
@@ -417,6 +425,26 @@ watch(
 }
 
 .kd-cafe-stamp__btn:focus-visible {
+  outline: 2px solid var(--kd-primary);
+  outline-offset: 2px;
+}
+
+.kd-cafe-stamp__more {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 34%, transparent);
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kd-cafe-stamp__more:focus-visible {
   outline: 2px solid var(--kd-primary);
   outline-offset: 2px;
 }
