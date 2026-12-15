@@ -242,7 +242,7 @@
             </button>
           </div>
           <NuxtLink class="profile__policy" to="/privacy">Privacy policy</NuxtLink>
-          <NuxtLink class="profile__policy profile__policy--next" to="/terms">Terms of Service</NuxtLink>
+          <!-- <NuxtLink class="profile__policy profile__policy--next" to="/terms">Terms of Service</NuxtLink> -->
         </section>
 
         <template v-if="signedIn">
