@@ -5,7 +5,8 @@
  */
 
 export type LoyaltyRewardMode = 'milestones' | 'completion'
-export type LoyaltyCardState = 'live' | 'scheduled' | 'ended'
+/** 'inactive': switched off by a plan downgrade (plan_inactive_at); data and stamps are kept. */
+export type LoyaltyCardState = 'live' | 'scheduled' | 'inactive' | 'ended'
 export type LoyaltyEnrollmentStatus = 'active' | 'completed' | 'expired'
 export type LoyaltyStampEventKind = 'stamp' | 'undo' | 'admin_adjust'
 export type LoyaltyVoucherStatus = 'issued' | 'redeemed' | 'void'

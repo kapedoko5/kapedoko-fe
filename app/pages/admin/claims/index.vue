@@ -92,6 +92,46 @@
             </div>
           </dl>
 
+          <div v-if="claim.status === 'pending'" class="claim-plan" :aria-busy="!contexts[claim.id] || undefined">
+            <p v-if="contextErrors[claim.id]" class="admin-error">{{ contextErrors[claim.id] }}</p>
+            <p v-else-if="!contexts[claim.id]" class="claim-hint">Loading plan context…</p>
+            <template v-else>
+              <dl class="claim-facts">
+                <div>
+                  <dt>Cafe type</dt>
+                  <dd>{{ contexts[claim.id]!.isChain ? 'Big chain (national)' : 'Local cafe' }}</dd>
+                </div>
+                <div>
+                  <dt>Their cafes</dt>
+                  <dd>
+                    <template v-if="contexts[claim.id]!.otherCafes.length === 0">No other cafes</template>
+                    <template v-else>
+                      <span v-for="(cafe, index) in contexts[claim.id]!.otherCafes" :key="cafe.claimId">
+                        {{ index ? ', ' : '' }}{{ cafe.name }} ({{ cafe.claimStatus }}{{ cafe.planTier ? ` · ${planLabel(cafe.planTier)}` : '' }}{{ cafe.pioneerStatus ? ` · Pioneer ${cafe.pioneerStatus}` : '' }}{{ cafe.isChain ? ' · big chain' : '' }})
+                      </span>
+                    </template>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pioneer slots</dt>
+                  <dd>
+                    {{ pioneerSlotsText(contexts[claim.id]!.pioneer.slotsUsed, contexts[claim.id]!.pioneer.slotsTotal) }}
+                    · {{ pioneerSlotsLeftText(contexts[claim.id]!.pioneer.slotsRemaining) }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pioneer</dt>
+                  <dd>
+                    <template v-if="contexts[claim.id]!.eligible">Eligible: {{ contexts[claim.id]!.pioneer.freeDays }} free days</template>
+                    <ul v-else class="claim-reasons">
+                      <li v-for="code in contexts[claim.id]!.reasons" :key="code">{{ pioneerReasonLabel(code) }}</li>
+                    </ul>
+                  </dd>
+                </div>
+              </dl>
+            </template>
+          </div>
+
           <form
             v-if="claim.status === 'pending' && rejectingId === claim.id"
             class="claim-reject"
@@ -134,7 +174,19 @@
               @click="onVerify(claim)"
             >
               <AdminBusyLabel :busy="savingId === claim.id">
-                {{ savingId === claim.id ? 'Verifying…' : 'Verify owner' }}
+                {{ savingId === claim.id && !enrollingId ? 'Verifying…' : 'Verify' }}
+              </AdminBusyLabel>
+            </button>
+            <button
+              type="button"
+              class="admin-btn"
+              :disabled="savingId === claim.id || !contexts[claim.id]?.eligible"
+              :aria-busy="enrollingId === claim.id || undefined"
+              :title="contexts[claim.id] && !contexts[claim.id]!.eligible ? 'Not eligible for a Pioneer slot' : undefined"
+              @click="onVerify(claim, true)"
+            >
+              <AdminBusyLabel :busy="enrollingId === claim.id">
+                {{ enrollingId === claim.id ? 'Verifying and enrolling…' : 'Verify and enroll as Pioneer Partner' }}
               </AdminBusyLabel>
             </button>
             <button
@@ -169,6 +221,13 @@ import AdminBusyLabel from '~/components/admin/AdminBusyLabel.vue'
 import AdminShell from '~/components/admin/AdminShell.vue'
 import type { ShopClaimRow, ShopClaimStatus } from '~/types/shop'
 import { formatAdminDate } from '~/utils/admin-nav'
+import {
+  pioneerReasonLabel,
+  pioneerSlotsLeftText,
+  pioneerSlotsText,
+  type ClaimContext,
+} from '~/utils/admin-plans'
+import { planLabel } from '~/utils/plans'
 import { isKapedokoMark } from '~/utils/logo'
 import { shopImageUrl } from '~/utils/shop-mapper'
 import {
@@ -185,7 +244,11 @@ definePageMeta({
 const admin = useAdminData()
 const toast = useAdminToast()
 const { ask: askAdmin } = useAdminConfirm()
-const { shops, claims, status, error, savingId, load, moderateClaim } = admin
+const { shops, claims, status, error, savingId, load, loadClaims, moderateClaim } = admin
+const plans = useAdminPlans()
+const contexts = ref<Record<string, ClaimContext>>({})
+const contextErrors = ref<Record<string, string>>({})
+const enrollingId = ref<string | null>(null)
 const supabase = useSupabaseClient()
 const config = useRuntimeConfig()
 const publicBase = String(config.public.r2PublicBaseUrl || '')
@@ -260,21 +323,52 @@ const cancelReject = () => {
   rejectIssue.value = ''
 }
 
-const onVerify = async (claim: ShopClaimRow) => {
+const loadContexts = async () => {
+  const ids = pending.value.map((claim) => claim.id).filter((id) => !contexts.value[id])
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const ctx = await plans.claimContext(id)
+      if (ctx) contexts.value = { ...contexts.value, [id]: ctx }
+      else contextErrors.value = { ...contextErrors.value, [id]: 'No plan context for this claim.' }
+    } catch (err) {
+      contextErrors.value = { ...contextErrors.value, [id]: err instanceof Error ? err.message : 'Could not load plan context.' }
+    }
+  }))
+}
+
+// admin_verify_claim verifies and, when asked, enrolls in one transaction:
+// a failed enrollment leaves the claim pending.
+const onVerify = async (claim: ShopClaimRow, enroll = false) => {
   const name = shopName(claim.shop_id)
-  const choice = await askAdmin({
-    title: `Verify ${name}?`,
-    message: 'They can then edit hours, contact, and the logo — not publish status.',
-    confirmLabel: 'Verify owner',
-  })
+  const ctx = contexts.value[claim.id]
+  const choice = await askAdmin(enroll
+    ? {
+        title: `Verify ${name} and enroll it as a Pioneer Partner?`,
+        message: `They get ${ctx ? planLabel(ctx.pioneer.tier) : 'Pro'} free for ${ctx?.pioneer.freeDays ?? 365} days and use one of ${ctx?.pioneer.slotsTotal ?? 0} slots. If enrollment fails, the claim stays pending.`,
+        confirmLabel: 'Verify and enroll',
+      }
+    : {
+        title: `Verify ${name}?`,
+        message: 'They can then edit hours, contact, and the logo — not publish status. They start on Starter.',
+        confirmLabel: 'Verify owner',
+      })
   if (!choice.confirmed) return
   notice.value = ''
+  savingId.value = claim.id
+  if (enroll) enrollingId.value = claim.id
   try {
-    await moderateClaim(claim, 'verified')
-    notice.value = `${name} is theirs to keep current.`
-    toast.success('Owner verified', notice.value)
+    await plans.verifyClaim(claim.id, enroll)
+    await loadClaims()
+    notice.value = enroll ? `${name} is verified and a Pioneer Partner.` : `${name} is theirs to keep current.`
+    toast.success(enroll ? 'Verified and enrolled' : 'Owner verified', notice.value)
   } catch (err) {
-    toast.error('Could not verify this claim', err, 'Could not update this claim.')
+    toast.error(enroll ? 'Could not verify and enroll (claim is still pending)' : 'Could not verify this claim', err, 'Could not update this claim.')
+    const { [claim.id]: _drop, ...rest } = contexts.value
+    contexts.value = rest
+    void loadContexts()
+  } finally {
+    savingId.value = null
+    enrollingId.value = null
   }
 }
 
@@ -299,11 +393,22 @@ watch(activeFilter, () => {
 })
 
 onMounted(() => {
-  void load().then(() => loadClaimantNames())
+  void load().then(() => Promise.all([loadClaimantNames(), loadContexts()]))
 })
 </script>
 
 <style scoped>
+.claim-plan .claim-facts {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.claim-reasons {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--kd-destructive);
+}
+
 .claim-notice {
   margin: 0;
   color: var(--kd-ink);

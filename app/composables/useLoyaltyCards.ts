@@ -34,6 +34,8 @@ export function useLoyaltyCards() {
           .eq('loyalty_card_shops.shop_id', shopId)
           .eq('enabled', true)
           .is('cancelled_at', null)
+          // Cards paused by a plan downgrade take no new customers.
+          .is('plan_inactive_at', null)
           .limit(10)
         if (error) throw error
         const rows = ((data ?? []) as unknown as (CafeLoyaltyCardRow & { loyalty_card_shops?: unknown })[])

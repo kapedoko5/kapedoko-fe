@@ -61,6 +61,22 @@
             <span class="cafe-count">{{ tally[filter.id] }}</span>
           </button>
         </div>
+        <div class="cafe-filters" role="group" aria-label="Filter by plan">
+          <button
+            v-for="filter in planFilters"
+            :key="filter.id"
+            type="button"
+            class="admin-chip"
+            :class="{ 'is-active': planFilter === filter.id }"
+            :aria-pressed="planFilter === filter.id"
+            :disabled="filter.id !== 'all' && !shopPlans"
+            @click="planFilter = filter.id"
+          >
+            {{ filter.label }}
+            <span class="cafe-count">{{ planTally[filter.id] }}</span>
+          </button>
+        </div>
+        <p v-if="plansError" class="admin-meta">Plans not shown: {{ plansError }}</p>
         <div class="cafe-filters" role="group" aria-label="Filter by cafe type">
           <button
             v-for="filter in kindFilters"
@@ -165,6 +181,7 @@
                 </th>
                 <th>Status</th>
                 <th>Type</th>
+                <th>Plan</th>
                 <th>Address</th>
                 <th>Updated</th>
                 <th>Actions</th>
@@ -206,6 +223,7 @@
                     {{ cafeTypeStamp(shop.is_chain) }}
                   </span>
                 </td>
+                <td>{{ planCell(shop.id) }}</td>
                 <td>{{ shop.address }}</td>
                 <td class="cafe-when">{{ formatAdminDate(shop.updated_at) }}</td>
                 <td>
@@ -271,6 +289,7 @@
                 {{ cafeTypeStamp(shop.is_chain) }}
               </span>
             </p>
+            <p>Plan: {{ planCell(shop.id) }}</p>
             <p>{{ shop.address }}</p>
           </article>
         </div>
@@ -383,6 +402,7 @@ import {
   missingShopChainSqlCopy,
   shopChainDoneCopy, shopChainDoneTitle, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { requestRejectionReasonError } from '~/utils/cafe-requests'
+import { cafeMatchesPlanFilter, cafePlanCellText, type CafePlanFilter, type ShopPlanSummary } from '~/utils/admin-plans'
 import { shopPendingName } from '~/utils/shop-name-review'
 
 definePageMeta({
@@ -431,6 +451,35 @@ const kindFilters = [
   { id: 'chain' as const, label: 'Big chains (national)' },
 ]
 
+const plans = useAdminPlans()
+const shopPlans = ref<Map<string, ShopPlanSummary> | null>(null)
+const tierLabels = ref<Record<string, string>>({})
+const plansError = ref('')
+const planFilter = ref<CafePlanFilter>('all')
+const planFilters: { id: CafePlanFilter; label: string }[] = [
+  { id: 'all', label: 'All plans' },
+  { id: 'starter', label: 'Starter' },
+  { id: 'pro', label: 'Pro' },
+  { id: 'chain', label: 'Chain plan' },
+  { id: 'pioneer', label: 'Pioneers' },
+  { id: 'grace', label: 'In grace' },
+]
+const planCell = (shopId: string) => (shopPlans.value ? cafePlanCellText(shopPlans.value.get(shopId), tierLabels.value) : '…')
+const planTally = computed(() => Object.fromEntries(planFilters.map((filter) => [
+  filter.id,
+  shopPlans.value ? shops.value.filter((shop) => cafeMatchesPlanFilter(shopPlans.value!.get(shop.id), filter.id)).length : '',
+])) as Record<CafePlanFilter, number | ''>)
+const loadPlans = async () => {
+  plansError.value = ''
+  try {
+    const verified = admin.claims.value.filter((claim) => claim.status === 'verified')
+    const result = await plans.loadShopPlans(verified)
+    shopPlans.value = result.plans
+    tierLabels.value = result.tierLabels
+  } catch (err) {
+    plansError.value = err instanceof Error ? err.message : 'Could not load plans.'
+  }
+}
 const pending = computed(() => shops.value.filter((shop) => shop.status === 'pending'))
 const nameReviews = computed(() =>
   shops.value.flatMap((shop) => {
@@ -459,6 +508,7 @@ const visible = computed(() => {
     if (statusFilter.value !== 'all' && shop.status !== statusFilter.value) return false
     if (kindFilter.value === 'local' && shop.is_chain === true) return false
     if (kindFilter.value === 'chain' && shop.is_chain !== true) return false
+    if (planFilter.value !== 'all' && shopPlans.value && !cafeMatchesPlanFilter(shopPlans.value.get(shop.id), planFilter.value)) return false
     if (!term) return true
     return `${shop.name} ${shop.address}`.toLowerCase().includes(term)
   })
@@ -487,7 +537,7 @@ const toggleMenu = (id: string) => {
   menuShopId.value = menuShopId.value === id ? null : id
 }
 
-watch([query, statusFilter, kindFilter], () => {
+watch([query, statusFilter, kindFilter, planFilter], () => {
   page.value = 1
   closeMenu()
 })
@@ -743,11 +793,11 @@ const confirmPending = async () => {
 }
 
 onMounted(() => {
-  void load()
+  void load().then(loadPlans)
 })
 
 onIonViewWillEnter(() => {
-  if (status.value === 'ready') void load({ silent: true })
+  if (status.value === 'ready') void load({ silent: true }).then(loadPlans)
 })
 </script>
 

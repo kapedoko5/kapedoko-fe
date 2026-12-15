@@ -129,6 +129,7 @@ export function loyaltyScopeForCard(ownedIds: readonly string[], cardShopIds: re
 export function loyaltyStateLabel(state: LoyaltyCardState): string {
   if (state === 'live') return 'Live'
   if (state === 'scheduled') return 'Scheduled'
+  if (state === 'inactive') return 'Paused by plan'
   return 'Ended'
 }
 

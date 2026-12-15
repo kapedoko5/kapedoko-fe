@@ -68,6 +68,7 @@ describe('owner stamp card helpers', () => {
   test('labels state and warns about holders when ending', () => {
     expect(loyaltyStateLabel('live')).toBe('Live')
     expect(loyaltyStateLabel('scheduled')).toBe('Scheduled')
+    expect(loyaltyStateLabel('inactive')).toBe('Paused by plan')
     expect(loyaltyStateLabel('ended')).toBe('Ended')
     expect(ownerEndCardMessage(0)).not.toMatch(/customer/)
     expect(ownerEndCardMessage(1)).toMatch(/1 customer keeps/)

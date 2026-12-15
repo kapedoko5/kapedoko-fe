@@ -64,7 +64,10 @@
           >
             <LoyaltyCardBack :card="views[item.enrollment.id]!" :fixed-ratio="false">
               <template #qr>
-                <div class="kd-wallet__qr">
+                <div v-if="item.card.state === 'inactive'" class="kd-wallet__qr">
+                  <p class="kd-wallet__qr-hint">This card is paused by the cafe. Your stamps are kept, but it can’t take new stamps for now.</p>
+                </div>
+                <div v-else class="kd-wallet__qr">
                   <LoyaltyQr
                     :value="encodeLoyaltyCardQr(item.enrollment.qr_token)"
                     :short-code="item.enrollment.short_code"
