@@ -1,7 +1,8 @@
 import type { ShopVibeTagRow, VibeTagNameRow } from '~/types/admin'
 import type { MarkerTier, ShopAmenityVerificationRow, ShopClaimRow, ShopMarkerTierRow, ShopOwnerPublic, ShopPlacementRow, ShopRow, ShopVerifiedOwnerRow, WeeklyHours } from '~/types/shop'
 import { isPlacementActive } from '~/utils/marker-tier'
-import { parsePlacementFeatures, type PlacementFeatureId, type PlacementFeatures } from '~/utils/placement-features'
+import { featureOn, parsePlacementFeatures, type PlacementFeatures } from '~/utils/placement-features'
+import { parseOwnerPlan, parsePlanCatalog, type CafePlan, type OwnerPlan, type PlanCatalog } from '~/utils/plans'
 import { adminLogoPayload } from '~/utils/admin-logos'
 import { authUserId } from '~/utils/auth'
 import { assignedVibeTagIdsForPrice, vibeIdsWithoutBudgetFriendly } from '~/utils/admin-vibe-tags'
@@ -57,6 +58,8 @@ export function useShopOwnership() {
   const ownedShops = useState<ShopRow[]>('kd-owned-shops', () => [])
   const markerTierByShop = useState<Record<string, MarkerTier>>('kd-owner-marker-tiers', () => ({}))
   const featuresByShop = useState<Record<string, PlacementFeatures>>('kd-owner-placement-features', () => ({}))
+  const ownerPlan = useState<OwnerPlan | null>('kd-owner-plan', () => null)
+  const planCatalog = useState<PlanCatalog | null>('kd-plan-catalog', () => null)
   const claimShopNames = useState<Record<string, string>>('kd-claim-shop-names', () => ({}))
   const verifiedOwnerByShop = useState<Record<string, boolean>>('kd-shop-verified-owner', () => ({}))
   const shopOwnerByShop = useState<Record<string, ShopOwnerPublic>>('kd-shop-owner', () => ({}))
@@ -131,6 +134,16 @@ export function useShopOwnership() {
     shopVibeTags.value = assigned.error ? [] : ((assigned.data ?? []) as ShopVibeTagRow[])
   }
 
+  const loadPlan = async () => {
+    const [plan, catalog] = await Promise.all([
+      supabase.rpc('my_owner_plan'),
+      supabase.rpc('get_plan_catalog'),
+    ])
+    // Plan data is additive: if the SQL is not live yet, keep placement-only behavior.
+    ownerPlan.value = plan.error ? null : parseOwnerPlan(plan.data)
+    planCatalog.value = catalog.error ? null : parsePlanCatalog(catalog.data)
+  }
+
   const loadViaTable = async (uid: string) => {
     const { data, error: claimsError } = await supabase
       .from('shop_claims')
@@ -158,6 +171,7 @@ export function useShopOwnership() {
     if (!uid) {
       claims.value = []
       ownedShops.value = []
+      ownerPlan.value = null
       claimShopNames.value = {}
       vibeTagNames.value = []
       shopVibeTags.value = []
@@ -181,6 +195,11 @@ export function useShopOwnership() {
         await loadOwnedShops(verifiedIds)
       } catch {
         ownedShops.value = []
+      }
+      try {
+        await loadPlan()
+      } catch {
+        ownerPlan.value = null
       }
       await priceMarks.load()
       if (seq !== loadSeq) return
@@ -590,8 +609,40 @@ export function useShopOwnership() {
   const markerTierFor = (shopId: string): MarkerTier =>
     markerTierByShop.value[shopId] ?? 'standard'
 
-  const hasFeature = (shopId: string, feature: PlacementFeatureId): boolean =>
-    Boolean(featuresByShop.value[shopId]?.[feature])
+  const planFor = (shopId: string): CafePlan | null =>
+    ownerPlan.value?.cafes.find((cafe) => cafe.shopId === shopId) ?? null
+
+  /** Placement OR plan. */
+  const hasFeature = (shopId: string, feature: string): boolean =>
+    featureOn(featuresByShop.value[shopId], planFor(shopId)?.features, feature)
+
+  /** null = unlimited (or unknown plan data). */
+  const limitFor = (shopId: string, key: string): number | null =>
+    planFor(shopId)?.limits[key] ?? null
+
+  const usageFor = (shopId: string, key: string): number =>
+    planFor(shopId)?.usage[key] ?? 0
+
+  // Owners have SELECT only on plan_requests, so this goes through an RPC.
+  // BACKEND: request_plan_upgrade(p_tier text, p_message text, p_shop_id uuid default null)
+  const requestUpgrade = async (tier: string, message: string, shopId?: string | null) => {
+    saving.value = true
+    error.value = ''
+    try {
+      const { error: rpcError } = await supabase.rpc('request_plan_upgrade', {
+        p_tier: tier,
+        p_message: message.trim() || null,
+        p_shop_id: shopId ?? null,
+      })
+      if (rpcError) throw new Error(rpcError.message || 'Could not send your upgrade request.')
+      await loadPlan()
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'Could not send your upgrade request.'
+      throw new Error(error.value)
+    } finally {
+      saving.value = false
+    }
+  }
 
   return {
     claims,
@@ -600,6 +651,12 @@ export function useShopOwnership() {
     markerTierFor,
     featuresByShop,
     hasFeature,
+    ownerPlan,
+    planCatalog,
+    planFor,
+    limitFor,
+    usageFor,
+    requestUpgrade,
     claimShopNames,
     posters,
     vibeTagNames,

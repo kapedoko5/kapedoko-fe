@@ -149,3 +149,12 @@ export function placementFeaturesSummary(features: PlacementFeatures): string {
   if (labels.length === 0) return 'Defaults only (pin + always-on listing tools)'
   return labels.join(' · ')
 }
+
+/** A feature is on when a running placement OR the cafe's plan turns it on. */
+export function featureOn(
+  placement: Partial<PlacementFeatures> | null | undefined,
+  plan: Record<string, boolean> | null | undefined,
+  feature: string,
+): boolean {
+  return Boolean((placement as Record<string, boolean> | null | undefined)?.[feature] || plan?.[feature])
+}
