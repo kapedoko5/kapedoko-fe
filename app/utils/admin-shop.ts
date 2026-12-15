@@ -248,11 +248,11 @@ export function bulkPublishTargets<T extends { status: ShopStatus }>(shops: T[])
 }
 
 export function bulkPublishLabel(count: number): string {
-  return count > 0 ? `Publish ${count} ticked` : 'Publish ticked'
+  return count > 0 ? `Publish ${count} selected` : 'Publish selected'
 }
 
 export function bulkPublishNothingCopy(): string {
-  return 'None of the ticked cafes are hidden, so there is nothing to publish.'
+  return 'None of the selected cafes are hidden, so there is nothing to publish.'
 }
 
 export function bulkPublishConfirmTitle(count: number): string {

@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Events"
-      lede="Pin a gathering, set when it happens, and choose when it should appear on Home and Map."
+      lede="Pin gatherings on Home and Map for a set time."
       :status="status"
       :error="error"
     >

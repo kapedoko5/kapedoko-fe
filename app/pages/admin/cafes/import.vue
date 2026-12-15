@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Import cafes"
-      lede="Read every name and address. Nothing reaches the catalog until you stamp the crate."
+      lede="Check each name and address, then keep or skip it. Nothing imports until you confirm."
       :status="status"
       :error="error"
       :pending-count="counts.pending"
@@ -26,7 +26,7 @@
         <span class="crate-mark" aria-hidden="true" />
         <span class="crate-drop__title">Drop a cafe CSV</span>
         <span class="crate-drop__copy">
-          Use the KapeDoko export: name, address, pin, and hours. We’ll stack each shop with its street so you can keep or skip it.
+          Use the KapeDoko export: name, address, pin, and hours. You’ll keep or skip each cafe next.
         </span>
         <span class="admin-btn crate-drop__pick">Choose CSV</span>
         <span v-if="parseError" class="crate-error" role="alert">{{ parseError }}</span>
@@ -51,7 +51,7 @@
           </div>
           <div class="crate-bulk">
             <button type="button" class="admin-btn admin-btn--ghost" :disabled="!readyToStamp" @click="stampReady">
-              Stamp the ready ones
+              Keep all ready
             </button>
             <button
               v-if="tally.duplicates > 0"
@@ -68,7 +68,7 @@
           </div>
         </div>
 
-        <p v-if="visible.length === 0" class="admin-empty">No cafes in that slice.</p>
+        <p v-if="visible.length === 0" class="admin-empty">No cafes in this filter.</p>
 
         <ol v-else class="crate-list">
           <li v-for="ticket in visible" :key="ticket.key">
@@ -178,7 +178,7 @@ const readyToStamp = computed(() => (
 ))
 const filters = computed(() => [
   { id: 'all' as const, label: 'All', count: tally.value.total },
-  { id: 'undecided' as const, label: 'To stamp', count: tally.value.undecided },
+  { id: 'undecided' as const, label: 'To decide', count: tally.value.undecided },
   { id: 'keep' as const, label: 'Keep', count: tally.value.keep },
   { id: 'skip' as const, label: 'Skip', count: tally.value.skip },
 ])
@@ -190,8 +190,8 @@ const progressCopy = computed(() => {
   const { keep, skip, undecided, total, blocked } = tally.value
   if (undecided > 0) {
     return blocked
-      ? `${undecided} of ${total} still need a stamp · ${blocked} already skipped`
-      : `${undecided} of ${total} still need a stamp`
+      ? `${undecided} of ${total} left to decide · ${blocked} already skipped`
+      : `${undecided} of ${total} left to decide`
   }
   return `${keep} kept · ${skip} skipped`
 })
@@ -199,7 +199,7 @@ const importLabel = computed(() => (
   tally.value.keep === 1 ? 'Import 1 cafe' : `Import ${tally.value.keep} cafes`
 ))
 const dockCopy = computed(() => {
-  if (tally.value.undecided > 0) return 'Stamp every cafe before the crate can land.'
+  if (tally.value.undecided > 0) return 'Keep or skip every cafe to import.'
   if (tally.value.keep === 0) return 'Keep at least one cafe to import.'
   if (tally.value.keep > IMPORT_ADMIN_SHOPS_MAX) {
     return `These land unpublished, ${IMPORT_ADMIN_SHOPS_MAX} at a time. Publish them from the cafe list when you are ready.`

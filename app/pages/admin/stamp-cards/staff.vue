@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Counter staff"
-      lede="People owners invited to add stamps and redeem rewards, by cafe. Removing someone takes effect at once."
+      lede="People owners invited to stamp and redeem. Removing someone is instant."
       :status="pageStatus"
       :error="pageError"
     >

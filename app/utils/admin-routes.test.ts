@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ADMIN_NAV, adminBackNav, adminNavIdFromPath, staffNav } from './admin-nav'
+import { ADMIN_NAV, adminBackNav, adminNavIdFromPath, staffNav, staffNavGroups } from './admin-nav'
 
 describe('admin routes', () => {
   test('covers every portal section under /admin', () => {
@@ -7,24 +7,24 @@ describe('admin routes', () => {
     expect(hrefs).toEqual([
       '/admin',
       '/admin/analytics',
-      '/admin/cafes',
-      '/admin/audits',
-      '/admin/verifications',
       '/admin/requests',
       '/admin/claims',
-      '/admin/owners',
-      '/admin/pioneers',
-      '/admin/plans',
-      '/admin/partnerships',
-      '/admin/ads',
-      '/admin/events',
-      '/admin/badges',
-      '/admin/stamp-cards',
-      '/admin/vibe-tags',
-      '/admin/price-marks',
-      '/admin/theme',
-      '/admin/users',
+      '/admin/verifications',
+      '/admin/audits',
       '/admin/moderation',
+      '/admin/cafes',
+      '/admin/events',
+      '/admin/vibe-tags',
+      '/admin/badges',
+      '/admin/theme',
+      '/admin/owners',
+      '/admin/plans',
+      '/admin/pioneers',
+      '/admin/stamp-cards',
+      '/admin/ads',
+      '/admin/partnerships',
+      '/admin/price-marks',
+      '/admin/users',
     ])
     expect(ADMIN_NAV.every((item) => item.href === '/admin' || item.href.startsWith('/admin/'))).toBe(true)
   })
@@ -71,6 +71,28 @@ describe('admin routes', () => {
     expect(staffNav('admin').map((item) => item.id)).toContain('stamp-cards')
     expect(staffNav('admin').map((item) => item.id)).toEqual(expect.arrayContaining(['plans', 'owners', 'pioneers']))
     expect(staffNav('auditor').map((item) => item.id)).not.toContain('plans')
+  })
+
+  test('groups the admin menu by task and puts every section in exactly one group', () => {
+    const groups = staffNavGroups('admin')
+    expect(groups.map((group) => group.label)).toEqual(['', 'Review', 'Catalog', 'Owners', 'Promote', 'Settings'])
+    const ids = groups.flatMap((group) => group.items.map((item) => item.id))
+    expect(ids).toEqual(ADMIN_NAV.map((item) => item.id))
+    expect(groups.find((group) => group.id === 'review')?.items.map((item) => item.id))
+      .toEqual(['requests', 'claims', 'verifications', 'audits', 'moderation'])
+  })
+
+  test('auditors get a single Review group with audits then proofs', () => {
+    expect(staffNavGroups('auditor')).toEqual([
+      {
+        id: 'review',
+        label: 'Review',
+        items: [
+          { id: 'audits', label: 'Audits', href: '/admin/audits' },
+          { id: 'verifications', label: 'Proofs', href: '/admin/verifications' },
+        ],
+      },
+    ])
   })
 
   test('partnerships is labelled Pins & add-ons and keeps its route', () => {

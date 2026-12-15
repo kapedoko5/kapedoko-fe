@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <OwnerShell
-      title="New stamp card"
-      lede="Design the card, set the rules, then pick the cafes that stamp it."
+      title="Add stamp card"
+      lede="Design it, set the rules, then pick cafes."
       :status="pageStatus"
       :error="deskError"
       :claim-count="waitingClaims.length"

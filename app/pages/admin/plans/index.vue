@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Plans & settings"
-      lede="Prices, features and limits for each plan, plus the Pioneer program, grace period and Chain threshold. Every save is audited."
+      title="Plans"
+      lede="Prices, features, and limits per plan, plus Pioneer and grace settings. Every save is logged."
       :status="pageStatus"
       :error="pageError"
     >

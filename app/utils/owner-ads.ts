@@ -114,7 +114,7 @@ export function ownerAdsEmptyCopy(): string {
 }
 
 export function ownerAdsNoCafesCopy(): string {
-  return 'A verified cafe has to land on this shelf before you can hang a poster.'
+  return 'You need a verified cafe before you can hang a poster.'
 }
 
 export function ownerAdsLockedCopy(): string {

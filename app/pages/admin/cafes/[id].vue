@@ -3,7 +3,7 @@
     <AdminShell
       layout="cafe"
       :title="shop?.name || 'Edit cafe'"
-      lede="Changes go live for approved cafes. Hidden cafes stay off Home and Map until you publish them."
+      lede="Saves go live on approved cafes. Hidden cafes stay off Home and Map."
       :status="pageStatus"
       :error="pageError"
     >

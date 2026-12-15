@@ -2,13 +2,13 @@
   <IonPage>
     <AdminShell
       title="Audits"
-      lede="Needs-recheck first, then stale visits. Current team visits sit below."
+      lede="Cafes due a visit come first."
       :status="pageStatus"
       :error="pageError"
       :nav-role="navRole"
     >
       <template #actions>
-        <NuxtLink class="admin-btn" to="/admin/audits/new">New audit</NuxtLink>
+        <NuxtLink class="admin-btn" to="/admin/audits/new">Log audit</NuxtLink>
       </template>
 
       <section class="audit-queue" aria-labelledby="audit-queue-heading">
@@ -60,7 +60,7 @@
 
         <p v-if="audited.length === 0" class="admin-empty admin-empty--actions">
           No team visits yet.
-          <NuxtLink class="admin-btn" to="/admin/audits/new">New audit</NuxtLink>
+          <NuxtLink class="admin-btn" to="/admin/audits/new">Log audit</NuxtLink>
         </p>
         <p
           v-else-if="visible.length === 0"

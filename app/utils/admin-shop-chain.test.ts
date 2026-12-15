@@ -80,7 +80,7 @@ describe('bulk cafe type helpers', () => {
   test('copy states the count and resulting kind', () => {
     expect(bulkSelectAllLabel(87)).toBe('Select all 87 cafes')
     expect(bulkSelectAllLabel(1)).toBe('Select all 1 cafe')
-    expect(bulkTickedCountLabel(0)).toBe('No cafes ticked')
+    expect(bulkTickedCountLabel(0)).toBe('No cafes selected')
     expect(bulkChainConfirmTitle(87, true)).toBe('Mark 87 cafes as big chain (national)?')
     expect(bulkChainConfirmTitle(1, false)).toBe('Mark 1 cafe as local?')
     expect(bulkChainConfirmMessage(87)).toBe('Their map pins change right away.')

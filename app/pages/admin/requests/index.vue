@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Cafe requests"
-      lede="Stamp a listing onto Home and Map, or keep it off. Rejected cafes stay private."
+      title="Requests"
+      lede="Approve new cafes to put them on Home and Map."
       :status="status"
       :error="error"
       :pending-count="pending.length"
@@ -289,11 +289,11 @@ const emptyCopy = computed(() => {
 const dockCopy = computed(() => {
   if (query.value.trim()) {
     return queue.value.length === 1
-      ? 'Stamp this search result, or send it from here.'
-      : `Stamp one, or send all ${queue.value.length} in this search.`
+      ? 'Review this result, or decide it from here.'
+      : `Review one at a time, or decide all ${queue.value.length} in this search.`
   }
-  if (queue.value.length === 1) return 'Stamp this cafe, or send the whole crate from here.'
-  return `Stamp one, or send all ${queue.value.length} from here.`
+  if (queue.value.length === 1) return 'Review this cafe, or decide it from here.'
+  return `Review one at a time, or decide all ${queue.value.length} from here.`
 })
 const bulkProgress = computed(() => {
   const next = bulkIntent.value === 'reject' ? 'rejected' : 'approved'

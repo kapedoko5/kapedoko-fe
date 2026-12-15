@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="New stamp card"
-      lede="Design the card, set its rules and rewards, then pick any approved cafes. Customers see it once it is live."
+      title="Add stamp card"
+      lede="Design it, set rules and rewards, then pick cafes."
       :status="pageStatus"
       :error="admin.error.value"
     >

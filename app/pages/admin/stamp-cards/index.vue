@@ -2,13 +2,13 @@
   <IonPage>
     <AdminShell
       title="Stamp cards"
-      lede="Every cafe stamp card, whoever made it. Edit rules, fix customer progress, settle vouchers, and manage counter staff."
+      lede="Every stamp card. Fix rules, progress, vouchers, and staff."
       :status="pageStatus"
       :error="pageError"
     >
       <template #actions>
-        <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/stamp-cards/staff">Counter staff</NuxtLink>
-        <NuxtLink class="admin-btn" to="/admin/stamp-cards/new">New stamp card</NuxtLink>
+        <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/stamp-cards/staff">Staff</NuxtLink>
+        <NuxtLink class="admin-btn" to="/admin/stamp-cards/new">Add stamp card</NuxtLink>
       </template>
 
       <p v-if="cards.length === 0" class="admin-empty">

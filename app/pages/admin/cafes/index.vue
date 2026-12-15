@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Cafes"
-      lede="Search, edit, publish, or delete a cafe immediately. Location is not limited to Metro Manila."
+      lede="Find, edit, and publish any cafe."
       :status="status"
       :error="error"
       :pending-count="counts.pending"
@@ -16,7 +16,7 @@
           :disabled="busy"
           @click="toggleBulk"
         >
-          {{ bulkMode ? 'Done ticking' : 'Tick cafes' }}
+          {{ bulkMode ? 'Done' : 'Select' }}
         </button>
         <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/cafes/import">Import CSV</NuxtLink>
         <NuxtLink class="admin-btn" to="/admin/cafes/new">Add cafe</NuxtLink>
@@ -636,9 +636,9 @@ const assignLogo = async (payload: { logoFile: File | null; logoObjectKey: strin
       Boolean(payload.logoFile),
     )
     const choice = await askAdmin({
-      title: 'Stamp this logo?',
+      title: 'Change these logos?',
       message: stampLogoConfirmCopy(queue.length, overwrite),
-      confirmLabel: 'Stamp logo',
+      confirmLabel: 'Use logo',
       variant: overwrite > 0 ? 'warning' : 'default',
     })
     if (!choice.confirmed) return
@@ -647,10 +647,10 @@ const assignLogo = async (payload: { logoFile: File | null; logoObjectKey: strin
     const done = await updateShopLogos(queue, payload)
     const copy = stampLogoDoneCopy(done.length)
     stampNotice.value = copy
-    toast.success('Logo stamped', copy)
+    toast.success('Logo saved', copy)
     closeLogoPicker()
   } catch (err) {
-    toast.error('Could not stamp this logo', err, 'Could not stamp this logo.')
+    toast.error('Could not save this logo', err, 'Could not save this logo.')
   }
 }
 
@@ -658,7 +658,7 @@ watch(pageTick, (state) => {
   if (pageTickEl.value) pageTickEl.value.indeterminate = state === 'some'
 })
 
-const tickLabel = (name: string) => (logoShop.value ? `Also stamp onto ${name}` : `Tick ${name}`)
+const tickLabel = (name: string) => (logoShop.value ? `Also use on ${name}` : `Select ${name}`)
 
 const toggleBulk = () => {
   bulkMode.value = !bulkMode.value

@@ -68,11 +68,11 @@ export function bulkSelectAllLabel(count: number): string {
 }
 
 export function bulkTickedCountLabel(count: number): string {
-  return count === 0 ? 'No cafes ticked' : `${cafeCount(count)} ticked`
+  return count === 0 ? 'No cafes selected' : `${cafeCount(count)} selected`
 }
 
 export function bulkMarkLabel(isChain: boolean): string {
-  return isChain ? 'Mark ticked as big chain (national)' : 'Mark ticked as local'
+  return isChain ? 'Mark selected as big chain (national)' : 'Mark selected as local'
 }
 
 export function bulkChainConfirmTitle(count: number, isChain: boolean): string {
@@ -94,7 +94,7 @@ export function bulkChainDoneCopy(count: number, isChain: boolean): string {
 }
 
 export function bulkChainNothingCopy(isChain: boolean): string {
-  return `Every ticked cafe is already ${isChain ? 'a big chain (national)' : 'local'}.`
+  return `Every selected cafe is already ${isChain ? 'a big chain (national)' : 'local'}.`
 }
 
 /** Appended to the error when some batches saved before a later one failed. */

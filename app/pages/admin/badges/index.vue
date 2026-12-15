@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Badges"
-      lede="Name a badge, set its look, then award it to approved cafes for a window. Live names show on cafe cards and cafe detail."
+      lede="Award badges to cafes for a set time. Live badges show on cafe cards."
       :status="status"
       :error="error"
     >

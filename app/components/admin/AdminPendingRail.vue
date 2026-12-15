@@ -3,6 +3,7 @@
     <div class="admin-rail__head">
       <h2>{{ title }}</h2>
       <p v-if="countCopy">{{ countCopy }}</p>
+      <NuxtLink v-if="allTo" class="admin-rail__all" :to="allTo">{{ allLabel }}</NuxtLink>
     </div>
     <p v-if="items.length === 0" class="admin-rail__empty">{{ emptyCopy }}</p>
     <div v-else class="admin-rail__scroller">
@@ -36,6 +37,9 @@ const props = withDefaults(defineProps<{
   title?: string
   emptyCopy?: string
   to?: (shop: ShopRow) => string
+  /** Full queue page; shows a "See all" link beside the heading. */
+  allTo?: string
+  allLabel?: string
 }>(), {
   shops: () => [],
   tickets: undefined,
@@ -43,6 +47,8 @@ const props = withDefaults(defineProps<{
   title: 'Waiting to publish',
   emptyCopy: 'No requests waiting.',
   to: undefined,
+  allTo: undefined,
+  allLabel: 'See all',
 })
 
 const items = computed<AdminRailTicket[]>(() => {

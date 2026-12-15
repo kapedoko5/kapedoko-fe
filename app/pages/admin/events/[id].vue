@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       :title="event?.name || 'Edit event'"
-      lede="Changes go live inside the display window. Ending it hides it from Home and Map."
+      lede="Changes show during the display window. End it to hide it."
       :status="pageStatus"
       :error="pageError"
     >

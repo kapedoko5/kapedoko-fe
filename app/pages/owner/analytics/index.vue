@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       title="Analytics"
-      lede="How people find your café cards and what they do on the page."
+      lede="How people find and use your cafes."
       :status="pageStatus"
       :error="pageError"
       :claim-count="waitingClaims.length"

@@ -117,8 +117,8 @@ describe('admin cafe validation', () => {
       { id: 'd', status: 'hidden' as const },
     ]
     expect(bulkPublishTargets(rows).map((row) => row.id)).toEqual(['a', 'd'])
-    expect(bulkPublishLabel(0)).toBe('Publish ticked')
-    expect(bulkPublishLabel(2)).toBe('Publish 2 ticked')
+    expect(bulkPublishLabel(0)).toBe('Publish selected')
+    expect(bulkPublishLabel(2)).toBe('Publish 2 selected')
     expect(bulkPublishConfirmTitle(1)).toBe('Publish 1 cafe?')
     expect(bulkPublishConfirmMessage(2, 0)).toBe('They go live on Home and Map.')
     expect(bulkPublishConfirmMessage(1, 2)).toMatch(/2 cafes are not hidden/)

@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Dashboard"
-      lede="Queues, live promotions, and people — without leaving the app."
+      title="Overview"
+      lede="What needs you first, then the totals."
       :status="status"
       :error="error"
       :pending-count="counts.pending"
@@ -10,37 +10,60 @@
       :proof-count="proofCount"
     >
       <div class="desk">
-        <ul class="desk-tallies" aria-label="Admin totals">
-          <li
-            v-for="card in cards"
-            :key="card.label"
-            class="desk-tallies__item"
-            :class="`is-${card.tone}`"
+        <div class="desk-tallies">
+          <section
+            v-for="group in tallyGroups"
+            :key="group.id"
+            class="desk-tallies__group"
+            :aria-labelledby="`desk-tallies-${group.id}`"
           >
-            <span class="desk-tallies__num">{{ card.value }}</span>
-            <span class="desk-tallies__label">{{ card.label }}</span>
-          </li>
-        </ul>
+            <h2 :id="`desk-tallies-${group.id}`" class="desk-tallies__caption">{{ group.title }}</h2>
+            <div class="desk-tallies__sheet">
+              <ul class="desk-tallies__grid">
+                <li
+                  v-for="card in group.cards"
+                  :key="card.label"
+                  class="desk-tallies__item"
+                  :class="`is-${card.tone}`"
+                >
+                  <span class="desk-tallies__num">{{ card.value }}</span>
+                  <span class="desk-tallies__label">{{ card.label }}</span>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
 
         <div class="desk-queues">
-          <AdminPendingRail :shops="pending" :status="status" />
+          <AdminPendingRail
+            :shops="pending"
+            :status="status"
+            title="Requests"
+            empty-copy="No new cafes waiting."
+            all-to="/admin/requests"
+          />
           <AdminPendingRail
             :shops="claimShops"
             :status="status"
-            title="Waiting to verify"
-            empty-copy="No ownership claims waiting."
+            title="Claims"
+            empty-copy="No claims waiting."
             :to="claimTo"
+            all-to="/admin/claims"
           />
           <AdminPendingRail
             :tickets="proofTickets"
             :status="proofStatus"
-            title="Amenity proofs"
-            empty-copy="No amenity proofs waiting."
+            title="Proofs"
+            empty-copy="No proofs waiting."
+            all-to="/admin/verifications"
           />
         </div>
 
         <section class="desk-reports" aria-labelledby="open-reports-heading">
-          <h2 id="open-reports-heading">Open reports</h2>
+          <div class="desk-reports__head">
+            <h2 id="open-reports-heading">Open reports</h2>
+            <NuxtLink v-if="openReports.length > 0" class="admin-rail__all" to="/admin/moderation">See all</NuxtLink>
+          </div>
           <p v-if="openReports.length === 0" class="desk-clear" role="status">No open reports.</p>
           <ol v-else class="desk-slips">
             <li
@@ -82,9 +105,9 @@
               <NuxtLink
                 class="admin-btn desk-slip__go"
                 to="/admin/moderation"
-                :aria-label="`Open moderation for this ${reportTargetWord(report.target_type)}`"
+                :aria-label="`Review this ${reportTargetWord(report.target_type)} report`"
               >
-                Open moderation
+                Review
               </NuxtLink>
             </li>
           </ol>
@@ -153,6 +176,12 @@ const cards = computed(() => {
   }))
 })
 
+/** Queue counts first so the work waiting is read before the totals. */
+const tallyGroups = computed(() => [
+  { id: 'due', title: 'Needs attention', cards: cards.value.filter((card) => actionLabels.has(card.label)) },
+  { id: 'totals', title: 'Totals', cards: cards.value.filter((card) => !actionLabels.has(card.label)) },
+])
+
 onMounted(async () => {
   await Promise.all([load(), usersAdmin.load('', 1), proofs.load()])
 })
@@ -173,45 +202,60 @@ onMounted(async () => {
 
 .desk-tallies {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.desk-tallies__group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.desk-tallies__caption {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--kd-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Hairlines come from each tile's right/bottom border; the sheet clips the outer edge,
+   so the grid stays tidy at any column count without nth-child bookkeeping. */
+.desk-tallies__sheet {
   border: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
   border-radius: 16px;
   background: #faf8f5;
   overflow: hidden;
 }
 
+.desk-tallies__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+  margin: 0 -1px -1px 0;
+  padding: 0;
+  list-style: none;
+}
+
 .desk-tallies__item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 6px;
   min-width: 0;
-  padding: 12px 12px 10px;
+  min-height: 72px;
+  padding: 12px 14px;
   border-right: 1px solid color-mix(in srgb, var(--kd-ink) 14%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--kd-ink) 14%, transparent);
 }
 
-.desk-tallies__item:nth-child(2n) {
-  border-right: 0;
-}
-
-.desk-tallies__item:nth-last-child(-n + 2) {
-  border-bottom: 0;
-}
-
-.desk-tallies__item:nth-child(odd):last-child {
-  grid-column: 1 / -1;
-  border-right: 0;
-}
-
 .desk-tallies__num {
   color: var(--kd-ink);
-  font-size: 1.2rem;
+  font-size: 1.325rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -220,6 +264,7 @@ onMounted(async () => {
   font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .desk-tallies__item.is-quiet .desk-tallies__num,
@@ -242,6 +287,7 @@ onMounted(async () => {
 
 .desk-queues {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 12px;
   min-width: 0;
 }
@@ -293,8 +339,16 @@ onMounted(async () => {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
 
+.desk-reports__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
 .desk-reports h2 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.2;
@@ -413,50 +467,27 @@ onMounted(async () => {
   background: color-mix(in srgb, var(--kd-accent) 78%, #1c1917);
 }
 
-@media (min-width: 640px) {
-  .desk-tallies {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .desk-tallies__item:nth-child(2n) {
-    border-right: 1px solid color-mix(in srgb, var(--kd-ink) 14%, transparent);
-  }
-
-  .desk-tallies__item:nth-child(4n) {
-    border-right: 0;
-  }
-
-  .desk-tallies__item:nth-last-child(-n + 4) {
-    border-bottom: 0;
-  }
-}
-
 @media (min-width: 720px) {
-  .desk-queues {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .desk-slips {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
     align-items: start;
   }
 }
 
-@media (min-width: 880px) {
+@media (min-width: 1100px) {
+  /* Wide desks: the short queue strip sits beside the totals instead of above them. */
   .desk-tallies {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
   }
 
-  .desk-tallies__item,
-  .desk-tallies__item:nth-child(2n),
-  .desk-tallies__item:nth-child(4n),
-  .desk-tallies__item:nth-last-child(-n + 4) {
-    border-bottom: 0;
-    border-right: 1px solid color-mix(in srgb, var(--kd-ink) 14%, transparent);
+  /* 4 queue tiles as 2×2 beside 8 totals as 4×2: same tile width, same row count. */
+  .desk-tallies__group:first-child .desk-tallies__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .desk-tallies__item:last-child {
-    border-right: 0;
+  .desk-tallies__group:last-child .desk-tallies__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

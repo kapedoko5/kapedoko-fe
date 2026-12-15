@@ -33,7 +33,7 @@
       >
         <template #busy="{ busy }">
           <OwnerBusyLabel :busy="busy">
-            {{ busy ? 'Stamping…' : 'Stamp this look' }}
+            {{ busy ? 'Saving…' : 'Save theme' }}
           </OwnerBusyLabel>
         </template>
       </CafeThemeForm>
@@ -108,14 +108,14 @@ const onStamp = async (payload: {
     )
     const names = rows.map((row) => row.name).slice(0, 3).join(', ')
     toast.success(
-      'Look stamped',
+      'Theme saved',
       rows.length === 1
-        ? `${names} now wears this ink.`
-        : `Stamped ${rows.length} cafes${names ? `, including ${names}` : ''}.`,
+        ? `${names} now uses this theme.`
+        : `Saved to ${rows.length} cafes${names ? `, including ${names}` : ''}.`,
     )
   } catch (err) {
-    formError.value = adminActionErrorMessage(err, 'Could not stamp this look.')
-    toast.error('Could not stamp this look', formError.value)
+    formError.value = adminActionErrorMessage(err, 'Could not save this theme.')
+    toast.error('Could not save this theme', formError.value)
   }
 }
 </script>

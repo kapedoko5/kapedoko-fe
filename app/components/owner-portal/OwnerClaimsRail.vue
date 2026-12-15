@@ -41,7 +41,8 @@ const unmarked = computed(() => new Set(props.unmarkedIds ?? []))
 
 .owner-rail__head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -60,6 +61,9 @@ const unmarked = computed(() => new Set(props.unmarkedIds ?? []))
 }
 
 .owner-rail__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--kd-primary);
   font-size: 0.7875rem;
   font-weight: 700;

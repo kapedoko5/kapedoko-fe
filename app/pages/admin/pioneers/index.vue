@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Pioneers"
-      lede="Pioneer Partner slots across the whole listing. Active and graduated Pioneers hold a slot; forfeited and revoked free it."
+      lede="Pioneer Partner slots. Active and graduated hold a slot; forfeited and revoked free it."
       :status="pageStatus"
       :error="pageError"
     >

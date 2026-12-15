@@ -15,7 +15,7 @@
           @click="goOwner($event, '/owner/stamp-cards/new')"
         >
           <Plus :size="16" :stroke-width="2.25" aria-hidden="true" />
-          New stamp card
+          Add stamp card
         </NuxtLink>
         <button
           v-else
@@ -25,7 +25,7 @@
           aria-describedby="kd-loyalty-card-limit"
         >
           <Plus :size="16" :stroke-width="2.25" aria-hidden="true" />
-          New stamp card
+          Add stamp card
         </button>
       </template>
 
@@ -58,7 +58,7 @@
             to="/owner/stamp-cards/new"
             @click="goOwner($event, '/owner/stamp-cards/new')"
           >
-            Make a stamp card
+            Add stamp card
           </NuxtLink>
           <NuxtLink class="owner-btn owner-btn--ghost" to="/owner/staff" @click="goOwner($event, '/owner/staff')">
             Invite counter staff

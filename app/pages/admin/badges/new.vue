@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Add badge"
-      lede="Name it, pick a color and icon, then award it to cafes from the next screen."
+      lede="Name it and pick a look. Award it on the next screen."
       :status="'ready'"
     >
       <AdminBadgeNameForm

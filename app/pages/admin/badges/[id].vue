@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       :title="badge?.label || 'Edit badge'"
-      lede="Look lives on the name. Award the same name to several cafes for one window."
+      lede="Edit the look, then award it to cafes for a set time."
       :status="pageStatus"
       :error="pageError"
     >

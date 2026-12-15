@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <OwnerShell
-      title="Desk"
-      lede="Cafes you manage, what is live, and what still waits on admin."
+      title="Overview"
+      lede="Your cafes, and what still waits on us."
       :status="pageStatus"
       :error="error"
       :claim-count="waitingClaims.length"

@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Ads"
-      lede="Upload a wide banner, set a window, and send taps to an approved cafe, an in-app page, or an external site. Home falls back to partner pins if nothing is live."
+      lede="Schedule Home banners and choose where a tap goes."
       :status="status"
       :error="error"
     >

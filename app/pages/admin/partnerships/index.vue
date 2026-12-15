@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Pins & add-ons"
-      lede="Choose a cafe to set extras for that partner or sponsored window. Ending a window returns the standard pin."
+      lede="Pick a cafe to set its pin and extras for a set time."
       :status="status"
       :error="error"
     >

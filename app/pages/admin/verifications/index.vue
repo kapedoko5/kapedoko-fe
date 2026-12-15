@@ -1,7 +1,7 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Amenity proofs"
+      title="Proofs"
       lede="Owner photos and payment declarations. Approve only what you can confirm."
       :status="pageStatus"
       :error="pageError"
@@ -107,7 +107,7 @@
               :disabled="savingId === row.id"
               @click="startReject(row.id)"
             >
-              Write a rejection
+              Reject
             </button>
             <NuxtLink class="admin-btn admin-btn--ghost" :to="`/admin/verifications/${row.id}`">Open proof</NuxtLink>
           </div>

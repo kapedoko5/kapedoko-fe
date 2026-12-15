@@ -1,13 +1,13 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Owners & subscriptions"
-      lede="Every account with a verified cafe, a plan, a request or a Pioneer slot. Owners with an open request come first."
+      title="Owners"
+      lede="Owner accounts, plans, and requests. Open requests come first."
       :status="pageStatus"
       :error="pageError"
     >
       <template #actions>
-        <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/plans">Plans & settings</NuxtLink>
+        <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/plans">Plans</NuxtLink>
       </template>
 
       <AdminOwnerDetail

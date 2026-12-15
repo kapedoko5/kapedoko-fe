@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       :title="cafeName || 'Cafe analytics'"
-      lede="How this café card and café page are seen, opened, and used."
+      lede="How people see and use this cafe."
       :status="status"
       :error="error"
     >

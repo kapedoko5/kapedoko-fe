@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Ownership claims"
-      lede="Verify people who say they represent a listed cafe. Approved owners can edit hours, contact, and the logo — not publish status."
+      title="Claims"
+      lede="Check that each person really runs the cafe."
       :status="status"
       :error="error"
       :pending-count="pendingShops.length"

@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       :title="row?.shop_name || 'Amenity proof'"
-      lede="Look at the photos, then approve only the sections this owner sent."
+      lede="Check the photos, then approve only what this owner sent."
       :status="pageStatus"
       :error="pageError"
       :proof-count="pendingCount"

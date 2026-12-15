@@ -4,6 +4,7 @@ import {
   isOwnerDeskPath,
   isOwnerLoginPath,
   OWNER_NAV,
+  ownerNavGroups,
   ownerBackNav,
   ownerCafeEditPath,
   ownerCafeVerifyPath,
@@ -37,6 +38,14 @@ describe('owner nav', () => {
     expect(ownerNavIdFromPath('/owner/plan/')).toBe('plan')
     expect(ownerNavIdFromPath('/owner/planner')).toBe('desk')
     expect(OWNER_NAV.find((item) => item.id === 'plan')).toEqual({ id: 'plan', label: 'Plan', href: '/owner/plan' })
+  })
+
+  test('groups the owner menu by task and keeps every section once', () => {
+    const groups = ownerNavGroups()
+    expect(groups.map((group) => group.label)).toEqual(['', 'Your cafes', 'Loyalty', 'Account'])
+    expect(groups.flatMap((group) => group.items.map((item) => item.id))).toEqual(OWNER_NAV.map((item) => item.id))
+    expect(OWNER_NAV.find((item) => item.id === 'desk')?.label).toBe('Overview')
+    expect(OWNER_NAV.find((item) => item.id === 'staff')?.label).toBe('Staff')
   })
 
   test('sends nested cafe editors back to the cafe shelf', () => {

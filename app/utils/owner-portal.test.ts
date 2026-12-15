@@ -115,6 +115,6 @@ describe('owner claims', () => {
 
   test('empty copy names the filter', () => {
     expect(ownerClaimsEmptyCopy('pending')).toMatch(/waiting on admin/)
-    expect(ownerDeskCafesEmptyCopy(2)).toMatch(/rail above/)
+    expect(ownerDeskCafesEmptyCopy(2)).toMatch(/waiting on admin are above/)
   })
 })

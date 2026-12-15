@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       :title="shop?.name ? `Verify ${shop.name}` : 'Verify your cafe'"
-      lede="Send proof for WiFi speed, seating, outlets, and payment. An admin or auditor reviews each submission."
+      lede="Send proof of WiFi, outlets, seating, and payment. We review each one."
       :status="shellStatus"
       :error="pageError"
       :claim-count="waitingClaims.length"
