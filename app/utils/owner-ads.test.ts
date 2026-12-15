@@ -89,13 +89,14 @@ describe('owner media files', () => {
     expect(featuredPhotoFileError(null)).toMatch(/Choose a photo/)
   })
 
-  test('caps free listings at three featured photos', () => {
+  test('caps Starter listings at three featured photos', () => {
     expect(ownerGalleryMax('standard')).toBe(SHOP_GALLERY_FREE_MAX)
     expect(ownerGalleryMax('partner')).toBe(SHOP_GALLERY_MAX)
     expect(ownerGalleryMax('promoted')).toBe(SHOP_GALLERY_MAX)
     expect(featuredPhotoCountError(3, 3)).toBeNull()
     expect(featuredPhotoCountError(4, 3)).toMatch('3')
-    expect(featuredPhotoLede(3)).toMatch(/free listing/)
+    expect(featuredPhotoLede(3)).toMatch(/Starter plan/)
+    expect(featuredPhotoLede(3)).not.toMatch(/free/i)
   })
 })
 

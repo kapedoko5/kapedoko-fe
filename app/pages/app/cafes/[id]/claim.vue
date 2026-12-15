@@ -39,7 +39,7 @@
         </div>
         <div v-else-if="!signedIn" class="owner-page__state">
           <h2>Sign in to claim {{ cafe?.name || 'this cafe' }}</h2>
-          <p>We’ll ask how you’re connected, then an admin verifies the listing before you can edit it.</p>
+          <p>We’ll ask how you’re connected, then an admin verifies the listing before you can edit it. Verified cafes start on the Starter plan.</p>
           <button type="button" class="owner-page__cta" @click="goLogin">Sign in</button>
         </div>
         <section v-else-if="existing" class="owner-page__panel" :aria-live="existing.status === 'pending' ? 'polite' : undefined">
@@ -67,7 +67,7 @@
         </section>
         <form v-else class="owner-page__panel owner-page__form" @submit.prevent="onSubmit">
           <h2>Prove you can represent this cafe</h2>
-          <p>An admin reviews this before you can change hours, contact details, or the logo. Do not upload logos from a map listing you do not own.</p>
+          <p>An admin reviews this before you can change hours, contact details, or the logo. Verified cafes start on the Starter plan; Pro features come with a plan. Do not upload logos from a map listing you do not own.</p>
           <ClaimFields v-model:note="note" v-model:email="email" v-model:phone="phone" :issues="issues" />
           <p v-if="formError" class="owner-page__error" role="alert">{{ formError }}</p>
           <button type="submit" class="owner-page__cta" :disabled="saving">

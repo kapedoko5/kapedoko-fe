@@ -66,7 +66,7 @@ export function galleryCap(planLimit: number | null | undefined, fallback: numbe
 
 export function featuredPhotoLede(max = SHOP_GALLERY_MAX): string {
   if (max <= SHOP_GALLERY_FREE_MAX) {
-    return `Up to ${max} photos on a free listing. Visitors see these on the cafe page.`
+    return `Up to ${max} photos on the Starter plan. Visitors see these on the cafe page.`
   }
   return `Up to ${max} photos. Visitors see these on the cafe page.`
 }

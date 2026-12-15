@@ -242,6 +242,7 @@
             </button>
           </div>
           <NuxtLink class="profile__policy" to="/privacy">Privacy policy</NuxtLink>
+          <NuxtLink class="profile__policy profile__policy--next" to="/terms">Terms of Service</NuxtLink>
         </section>
 
         <template v-if="signedIn">
@@ -1027,6 +1028,10 @@ const onWithdraw = async (claimId: string) => {
 
 .profile__policy:hover {
   text-decoration: underline;
+}
+
+.profile__policy--next {
+  margin-left: 18px;
 }
 
 .profile__error {

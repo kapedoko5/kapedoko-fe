@@ -46,7 +46,7 @@ export const TOGGLE_PLACEMENT_FEATURES: {
   {
     id: 'featured_photos',
     label: 'Full featured photos (8)',
-    hint: 'Off keeps the free listing cap of 3.',
+    hint: 'Off leaves the cafe on its plan’s photo cap (3 on Starter).',
   },
   {
     id: 'ad_poster',

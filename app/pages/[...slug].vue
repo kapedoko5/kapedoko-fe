@@ -47,6 +47,7 @@
           <NuxtLink to="/app/search">Search cafes</NuxtLink>
           <NuxtLink to="/app/map">Open the map</NuxtLink>
           <NuxtLink to="/privacy">Privacy</NuxtLink>
+          <NuxtLink to="/terms">Terms</NuxtLink>
         </footer>
       </div>
     </IonContent>

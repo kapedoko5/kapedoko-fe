@@ -8,6 +8,8 @@ const STATIC_PATHS: Array<{ path: string; changefreq: string; priority: string }
   { path: '/app/search', changefreq: 'daily', priority: '0.8' },
   { path: '/app/map', changefreq: 'daily', priority: '0.8' },
   { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/pioneer-agreement', changefreq: 'yearly', priority: '0.2' },
 ]
 
 const esc = (value: string) =>
