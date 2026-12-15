@@ -87,7 +87,19 @@ const route = useRoute()
 const ionRouter = useIonRouter()
 const { acceptInvite } = useCounter()
 
-const token = computed(() => counterInviteToken(route.params.token))
+// On a cold load of an invite link, Ionic renders this page while the router
+// still reports "/" (empty params). The browser address already has the token,
+// so read it from there too instead of calling a good link "cut off".
+const tokenFromPath = (path: string | undefined) => counterInviteToken(path?.split('/join/')[1]?.split(/[/?#]/)[0])
+const token = computed(
+  () =>
+    counterInviteToken(route.params.token)
+    ?? tokenFromPath(route.path)
+    ?? (import.meta.client ? tokenFromPath(window.location.pathname) : null),
+)
+// The page can mount twice on a cold load. Share one request per token, since
+// the link only works once and a second call would say "already used".
+const pending = ((globalThis as { __kdJoinPending?: Map<string, Promise<{ shop_names: string[] }>> }).__kdJoinPending ??= new Map())
 /** One accept per token per session: a remount must not spend the link again and show "expired". */
 const accepted = useState<Record<string, string[]>>('kd-counter-join-done', () => ({}))
 
@@ -116,7 +128,12 @@ const accept = async () => {
   }
   state.value = 'working'
   try {
-    const result = await acceptInvite(value)
+    let request = pending.get(value)
+    if (!request) {
+      request = acceptInvite(value)
+      pending.set(value, request)
+    }
+    const result = await request
     accepted.value = { ...accepted.value, [value]: result.shop_names }
     shopNames.value = result.shop_names
     state.value = 'joined'
@@ -134,8 +151,20 @@ const goBack = async () => {
   await navigateTo('/app/profile')
 }
 
+// Wait for the token instead of giving up when the route is not ready yet.
+watch(
+  token,
+  (value) => {
+    if (value && (state.value === 'working' || state.value === 'invalid')) void accept()
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
-  void accept()
+  // Still nothing after the route settled: the link really is cut off.
+  setTimeout(() => {
+    if (!token.value && state.value === 'working') void accept()
+  }, 800)
 })
 </script>
 
