@@ -50,8 +50,8 @@
       </p>
       <p>
         <NuxtLink to="/privacy">Privacy policy</NuxtLink>
-        ·
-        <NuxtLink to="/terms">Terms of Service</NuxtLink>
+        <!-- ·
+        <NuxtLink to="/terms">Terms of Service</NuxtLink> -->
       </p>
     </div>
   </AuthShell>
