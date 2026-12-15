@@ -48,6 +48,22 @@ export function featuredPhotoCountError(count: number, max = SHOP_GALLERY_MAX): 
   return null
 }
 
+/**
+ * Gallery save check with grandfathering: a cafe already over its cap (after a downgrade)
+ * may still remove, reorder and edit other fields. Only adding a new photo is blocked
+ * once the total would exceed the cap.
+ */
+export function galleryAddIssue(newFileCount: number, totalCount: number, max = SHOP_GALLERY_MAX): string | null {
+  if (totalCount < 0 || newFileCount < 0) return featuredPhotoCountError(-1, max)
+  if (newFileCount === 0) return null
+  return featuredPhotoCountError(totalCount, max)
+}
+
+/** Plan cap for gallery photos when the plan data has one, else the placement-based constant. */
+export function galleryCap(planLimit: number | null | undefined, fallback: number): number {
+  return typeof planLimit === 'number' && planLimit >= 0 ? planLimit : fallback
+}
+
 export function featuredPhotoLede(max = SHOP_GALLERY_MAX): string {
   if (max <= SHOP_GALLERY_FREE_MAX) {
     return `Up to ${max} photos on a free listing. Visitors see these on the cafe page.`

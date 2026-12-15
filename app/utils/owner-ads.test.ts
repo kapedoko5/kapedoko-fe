@@ -3,6 +3,8 @@ import {
   SHOP_GALLERY_FREE_MAX,
   SHOP_GALLERY_MAX,
   featuredPhotoCountError,
+  galleryAddIssue,
+  galleryCap,
   featuredPhotoFileError,
   featuredPhotoLede,
   ownerGalleryMax,
@@ -94,6 +96,25 @@ describe('owner media files', () => {
     expect(featuredPhotoCountError(3, 3)).toBeNull()
     expect(featuredPhotoCountError(4, 3)).toMatch('3')
     expect(featuredPhotoLede(3)).toMatch(/free listing/)
+  })
+})
+
+describe('gallery grandfathering', () => {
+  test('over the cap can still save when no photo is added', () => {
+    expect(galleryAddIssue(0, 8, 3)).toBeNull()
+    expect(galleryAddIssue(0, 5, 3)).toBeNull()
+  })
+
+  test('adding is blocked once the total would pass the cap', () => {
+    expect(galleryAddIssue(1, 3, 3)).toBeNull()
+    expect(galleryAddIssue(1, 4, 3)).toMatch('3')
+    expect(galleryAddIssue(2, 6, 3)).toMatch('3')
+  })
+
+  test('plan limit wins when present', () => {
+    expect(galleryCap(3, 8)).toBe(3)
+    expect(galleryCap(null, 8)).toBe(8)
+    expect(galleryCap(undefined, 3)).toBe(3)
   })
 })
 

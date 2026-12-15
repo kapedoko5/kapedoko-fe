@@ -2,6 +2,7 @@ import { createRequestGuard } from '~/utils/request-guard'
 import { SHOP_ID_GET_CHUNK, chunkIds, fetchPages } from '~/utils/approved-shops'
 import {
   RECORDS_PAGE_SIZE,
+  analyticsLoadDays,
   isShopTrafficKind,
   isMissingRpcError,
   isShopTrafficSurface,
@@ -146,8 +147,8 @@ export function useShopTrafficDesk() {
     names.value = shop ? [{ id: shop.id, name: shop.name }] : []
   }
 
-  const loadRollup = async (days: number, shopIds: string[] | null): Promise<ShopTrafficDailyRow[]> => {
-    const window = trafficRangeWindow(days * 2)
+  const loadRollup = async (days: number, shopIds: string[] | null, basic = false): Promise<ShopTrafficDailyRow[]> => {
+    const window = trafficRangeWindow(analyticsLoadDays(days, basic))
     const rows = await fetchPages((from, to) =>
       supabase
         .rpc('shop_traffic_rollup', {
@@ -167,9 +168,11 @@ export function useShopTrafficDesk() {
 
   /**
    * Loads days * 2 so the board can compare against the previous period of equal
-   * length. A newer call makes older in-flight calls drop their results.
+   * length. With `basic` (Starter) it loads at most the last 30 days and no previous
+   * period, which is all the server allows. A newer call makes older in-flight calls
+   * drop their results.
    */
-  const loadDaily = async (days: TrafficRangeDays, owned?: ShopTrafficName[], shopId?: string) => {
+  const loadDaily = async (days: TrafficRangeDays, owned?: ShopTrafficName[], shopId?: string, basic = false) => {
     const isCurrent = dailyGuard.next()
     status.value = 'loading'
     error.value = ''
@@ -192,7 +195,7 @@ export function useShopTrafficDesk() {
       let parsed: ShopTrafficDailyRow[] | null = null
       if (!trafficRollupMissing.value) {
         try {
-          parsed = await loadRollup(days, scopeIds)
+          parsed = await loadRollup(days, scopeIds, basic)
         } catch (rpcError) {
           if (!isMissingRpcError(rpcError)) throw rpcError
           trafficRollupMissing.value = true
@@ -202,7 +205,7 @@ export function useShopTrafficDesk() {
       if (!parsed) {
         // Fallback: the view pages every row, so cap at the ranges it can serve.
         const viewDays = Math.min(days, Math.max(...TRAFFIC_VIEW_RANGES))
-        const fromDay = trafficRangeStartDay(viewDays * 2)
+        const fromDay = trafficRangeStartDay(analyticsLoadDays(viewDays, basic))
         const rows = await fetchPages((from, to) => {
           let query = supabase
             .from('shop_traffic_daily')
@@ -238,8 +241,17 @@ export function useShopTrafficDesk() {
     shopIds?: string[]
     surface?: ShopTrafficSurface | null
     append?: boolean
+    /** Basic analytics has no raw records; the server rejects them. */
+    basic?: boolean
   }) => {
     const isCurrent = eventsGuard.next()
+    if (input.basic) {
+      events.value = []
+      eventsDone.value = true
+      eventsError.value = ''
+      eventsStatus.value = 'ready'
+      return
+    }
     eventsStatus.value = 'loading'
     eventsError.value = ''
     if (!input.append) {

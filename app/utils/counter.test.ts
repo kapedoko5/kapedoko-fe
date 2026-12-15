@@ -282,6 +282,8 @@ describe('join invite', () => {
     expect(counterJoinErrorState(new Error('Admins cannot join a cafe counter. Use the admin portal instead.'))).toBe('admin')
     expect(counterJoinErrorState(new Error('One of these cafes already has 50 counter staff.'))).toBe('full')
     expect(counterJoinErrorState(new Error('This invite no longer covers any cafe. Ask the cafe for a new one.'))).toBe('no_cafes')
+    expect(counterJoinErrorState(new Error('Cafe X has no free cashier seats on its Starter plan. Ask the owner to free a seat or upgrade.'))).toBe('seats_full')
+    expect(counterJoinCopy('seats_full').title).toMatch(/cashier seats/i)
     expect(counterJoinErrorState(new Error('Failed to fetch'))).toBe('failed')
   })
   test('copy for every state', () => {

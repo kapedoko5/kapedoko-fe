@@ -40,6 +40,24 @@ export const TRAFFIC_RANGES = [7, 30, 90] as const
 export const TRAFFIC_VIEW_RANGES = [7, 30] as const
 export type TrafficRangeDays = (typeof TRAFFIC_RANGES)[number]
 
+/** Starter (basic analytics) may read at most the last 30 days, with no previous-period comparison. */
+export const BASIC_ANALYTICS_DAYS = 30
+
+/**
+ * How many days of daily rows to load. Full analytics loads days * 2 so the board can
+ * compare against the previous period; basic analytics loads at most 30 days, once.
+ */
+export function analyticsLoadDays(days: number, basic: boolean): number {
+  return basic ? Math.min(days, BASIC_ANALYTICS_DAYS) : days * 2
+}
+
+/** Analytics level for one cafe, from a placement-or-plan feature check. */
+export type AnalyticsLevel = 'full' | 'basic' | 'none'
+export function analyticsLevel(has: (feature: string) => boolean): AnalyticsLevel {
+  if (has('analytics_full') || has('analytics')) return 'full'
+  return has('analytics_basic') ? 'basic' : 'none'
+}
+
 export const CARD_IMPRESSION_RATIO = 0.5
 export const CARD_IMPRESSION_MS = 750
 export const TRAFFIC_COOLDOWN_MS = 2000

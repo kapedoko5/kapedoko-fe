@@ -69,9 +69,10 @@ export function useShopAudience() {
   }
 
   /** Cafe page visits by Manila hour of week, when the RPC exists. */
-  const loadTrafficHourly = async (days: number, shopIds: string[] | null) => {
+  const loadTrafficHourly = async (days: number, shopIds: string[] | null, basic = false) => {
     const isCurrent = trafficGuard.next()
-    if (trafficHourlyMissing.value) {
+    // Hourly traffic is a full-analytics feature; the server rejects it for basic.
+    if (basic || trafficHourlyMissing.value) {
       trafficGrid.value = null
       return
     }

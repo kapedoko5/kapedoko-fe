@@ -417,7 +417,7 @@ export function randomUuid(cryptoImpl: Pick<Crypto, 'getRandomValues'> & { rando
 
 // --- Join (staff invite) ---
 
-export type CounterJoinState = 'invalid' | 'expired' | 'own' | 'admin' | 'full' | 'no_cafes' | 'failed'
+export type CounterJoinState = 'invalid' | 'expired' | 'own' | 'admin' | 'full' | 'seats_full' | 'no_cafes' | 'failed'
 
 /** Maps accept_staff_invite errors to a page state. */
 export function counterJoinErrorState(err: unknown): CounterJoinState {
@@ -427,6 +427,7 @@ export function counterJoinErrorState(err: unknown): CounterJoinState {
   if (/you made this invite/.test(message)) return 'own'
   if (/admins cannot/.test(message)) return 'admin'
   if (/50 counter staff/.test(message)) return 'full'
+  if (/cashier seats/.test(message)) return 'seats_full'
   if (/no longer covers/.test(message)) return 'no_cafes'
   return 'failed'
 }
@@ -443,6 +444,8 @@ export function counterJoinCopy(state: CounterJoinState): { title: string; body:
       return { title: 'Admins can’t join a counter', body: 'Manage cafe staff from the admin portal instead.' }
     case 'full':
       return { title: 'This counter is full', body: 'One of these cafes already has 50 counter staff. Ask the owner to remove someone first.' }
+    case 'seats_full':
+      return { title: 'This cafe has no free cashier seats', body: 'The cafe’s plan has no free cashier seats right now. Ask the owner to free a seat or upgrade, then try the link again.' }
     case 'no_cafes':
       return { title: 'This invite no longer covers a cafe', body: 'The cafes on it changed hands or are no longer listed. Ask the cafe for a new link.' }
     case 'failed':

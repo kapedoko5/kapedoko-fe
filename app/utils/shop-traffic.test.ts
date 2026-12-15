@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  analyticsLevel,
+  analyticsLoadDays,
   createTrafficCooldown,
   dailyBars,
   filterCafeTraffic,
@@ -62,6 +64,22 @@ describe('surface mapping', () => {
     expect(takeTrafficSurface('map')).toBe('search')
     expect(takeTrafficSurface('map')).toBe('map')
     expect(takeTrafficSurface()).toBe('direct')
+  })
+})
+
+describe('basic analytics', () => {
+  test('basic loads one capped window, full loads two', () => {
+    expect(analyticsLoadDays(7, true)).toBe(7)
+    expect(analyticsLoadDays(90, true)).toBe(30)
+    expect(analyticsLoadDays(30, false)).toBe(60)
+  })
+
+  test('analytics level reads full, then basic', () => {
+    const has = (...on: string[]) => (f: string) => on.includes(f)
+    expect(analyticsLevel(has('analytics_full'))).toBe('full')
+    expect(analyticsLevel(has('analytics', 'analytics_basic'))).toBe('full')
+    expect(analyticsLevel(has('analytics_basic'))).toBe('basic')
+    expect(analyticsLevel(has())).toBe('none')
   })
 })
 

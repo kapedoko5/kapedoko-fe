@@ -467,6 +467,8 @@ export type LoyaltyRedeemSuccess = {
   redeemed_at: string
   shop_id: string
   shop_name: string
+  /** Soft monthly redemption cap on the cafe's plan; limit null = unlimited. */
+  plan_redemptions?: { used: number; limit: number | null; near_pct: number; state: string }
 }
 
 export type LoyaltyRedeemRefused = {
