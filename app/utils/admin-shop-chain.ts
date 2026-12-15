@@ -1,4 +1,5 @@
 // Admin copy for the big chain / local cafe flag (shops.is_chain).
+// "Big chain (national)" keeps it apart from the Chain plan (3+ cafes on one account).
 
 export type CafeKindChoice = 'local' | 'chain'
 
@@ -7,7 +8,7 @@ export function cafeKindChoice(isChain: boolean | null | undefined): CafeKindCho
 }
 
 export function markChainLabel(): string {
-  return 'Mark as big chain'
+  return 'Mark as big chain (national)'
 }
 
 export function markLocalLabel(): string {
@@ -19,16 +20,16 @@ export function cafeTypeLede(): string {
 }
 
 export function cafeTypeOptionLabel(choice: CafeKindChoice): string {
-  return choice === 'chain' ? 'Big chain' : 'Local cafe (default)'
+  return choice === 'chain' ? 'Big chain (national)' : 'Local cafe (default)'
 }
 
 /** Short stamp for the admin list. */
-export function cafeTypeStamp(isChain: boolean | null | undefined): 'Local' | 'Chain' {
-  return isChain === true ? 'Chain' : 'Local'
+export function cafeTypeStamp(isChain: boolean | null | undefined): 'Local' | 'Big chain (national)' {
+  return isChain === true ? 'Big chain (national)' : 'Local'
 }
 
 export function shopChainDoneTitle(isChain: boolean): string {
-  return isChain ? 'Marked as big chain' : 'Marked as local'
+  return isChain ? 'Marked as big chain (national)' : 'Marked as local'
 }
 
 export function shopChainDoneCopy(name: string, isChain: boolean): string {
@@ -67,15 +68,15 @@ export function bulkSelectAllLabel(count: number): string {
 }
 
 export function bulkTickedCountLabel(count: number): string {
-  return count === 0 ? 'No cafes ticked' : `${cafeCount(count)} ticked`
+  return count === 0 ? 'No cafes selected' : `${cafeCount(count)} selected`
 }
 
 export function bulkMarkLabel(isChain: boolean): string {
-  return isChain ? 'Mark ticked as big chain' : 'Mark ticked as local'
+  return isChain ? 'Mark selected as big chain (national)' : 'Mark selected as local'
 }
 
 export function bulkChainConfirmTitle(count: number, isChain: boolean): string {
-  return `Mark ${cafeCount(count)} as ${isChain ? 'big chain' : 'local'}?`
+  return `Mark ${cafeCount(count)} as ${isChain ? 'big chain (national)' : 'local'}?`
 }
 
 export function bulkChainConfirmMessage(count: number): string {
@@ -85,7 +86,7 @@ export function bulkChainConfirmMessage(count: number): string {
 }
 
 export function bulkChainDoneTitle(isChain: boolean): string {
-  return isChain ? 'Marked as big chain' : 'Marked as local'
+  return isChain ? 'Marked as big chain (national)' : 'Marked as local'
 }
 
 export function bulkChainDoneCopy(count: number, isChain: boolean): string {
@@ -93,7 +94,7 @@ export function bulkChainDoneCopy(count: number, isChain: boolean): string {
 }
 
 export function bulkChainNothingCopy(isChain: boolean): string {
-  return `Every ticked cafe is already ${isChain ? 'a big chain' : 'local'}.`
+  return `Every selected cafe is already ${isChain ? 'a big chain (national)' : 'local'}.`
 }
 
 /** Appended to the error when some batches saved before a later one failed. */

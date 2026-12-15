@@ -101,12 +101,15 @@ export default defineNuxtConfig({
     "/confirm/**": { headers: { "x-robots-tag": "noindex" } },
     "/app/profile": { headers: { "x-robots-tag": "noindex" } },
     "/app/favorites": { headers: { "x-robots-tag": "noindex" } },
+    "/app/wallet": { headers: { "x-robots-tag": "noindex" } },
     "/app/submit-cafe": { headers: { "x-robots-tag": "noindex" } },
     "/app/onboarding": { headers: { "x-robots-tag": "noindex" } },
     "/app/cafes/*/review": { headers: { "x-robots-tag": "noindex" } },
     "/app/cafes/*/check-in": { headers: { "x-robots-tag": "noindex" } },
     "/app/cafes/*/claim": { headers: { "x-robots-tag": "noindex" } },
     "/app/cafes/*/edit": { headers: { "x-robots-tag": "noindex" } },
+    "/app/counter": { headers: { "x-robots-tag": "noindex, nofollow" } },
+    "/app/counter/**": { headers: { "x-robots-tag": "noindex, nofollow" } },
     // Internal marketing tools (brand book, component generator): reachable by link, kept out of search results.
     "/utils/**": {
       headers: { "x-robots-tag": "noindex, nofollow" },

@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>KapeDoko uses the camera at a cafe counter to scan customers' stamp card and reward QR codes.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>KapeDoko uses your location to show cafes within 3 km that you can work from.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

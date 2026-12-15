@@ -1,8 +1,8 @@
 <template>
   <IonPage>
     <AdminShell
-      title="New audit"
-      lede="One visit, both amenities, under three minutes. Save still works after a weak signal."
+      title="Log audit"
+      lede="Check WiFi and outlets in one visit. Saving works on weak signal."
       :status="pageStatus"
       :error="pageError"
       :nav-role="navRole"

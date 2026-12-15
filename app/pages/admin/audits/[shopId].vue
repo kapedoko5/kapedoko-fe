@@ -2,18 +2,18 @@
   <IonPage>
     <AdminShell
       :title="shopName ? `${shopName} audits` : 'Cafe audits'"
-      lede="Append-only history. Correct by filing a new visit. Voiding needs an admin reason."
+      lede="Visits can’t be edited. Log a new one to correct it."
       :status="pageStatus"
       :error="pageError"
       :nav-role="navRole"
     >
       <template #actions>
-        <NuxtLink class="admin-btn" :to="`/admin/audits/new?shop=${shopId}`">New audit</NuxtLink>
+        <NuxtLink class="admin-btn" :to="`/admin/audits/new?shop=${shopId}`">Log audit</NuxtLink>
       </template>
 
       <p v-if="visits.length === 0" class="admin-empty admin-empty--actions">
         No team visits for this cafe yet.
-        <NuxtLink class="admin-btn" :to="`/admin/audits/new?shop=${shopId}`">New audit</NuxtLink>
+        <NuxtLink class="admin-btn" :to="`/admin/audits/new?shop=${shopId}`">Log audit</NuxtLink>
       </p>
 
       <div v-else class="visit-log">

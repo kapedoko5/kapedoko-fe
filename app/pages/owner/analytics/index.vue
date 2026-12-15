@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       title="Analytics"
-      lede="How people find your café cards and what they do on the page."
+      lede="How people find and use your cafes."
       :status="pageStatus"
       :error="pageError"
       :claim-count="waitingClaims.length"
@@ -22,6 +22,7 @@
         :events-error="eventsError"
         :ad-summary="adStats.summary.value"
         :benchmark="benchmark.rows.value"
+        :basic="basicOnly"
         @range="onRange"
         @records="onRecords"
         @more-events="onMore"
@@ -36,7 +37,7 @@ import DeskAnalyticsBoard from '~/components/desk/DeskAnalyticsBoard.vue'
 import EmptyState from '~/components/desk/analytics/EmptyState.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
 import { parseAnalyticsQuery } from '~/utils/traffic-analytics'
-import { ownerAnalyticsEmptyCopy, type ShopTrafficRecordsQuery, type TrafficRangeDays } from '~/utils/shop-traffic'
+import { analyticsLevel, ownerAnalyticsEmptyCopy, type ShopTrafficRecordsQuery, type TrafficRangeDays } from '~/utils/shop-traffic'
 
 definePageMeta({
   middleware: ['owner'],
@@ -74,8 +75,13 @@ const records = ref<ShopTrafficRecordsQuery | null>(null)
 
 const ownedNames = computed(() =>
   liveCafes.value
-    .filter((shop) => hasFeature(shop.id, 'analytics'))
+    .filter((shop) => analyticsLevel((feature) => hasFeature(shop.id, feature)) !== 'none')
     .map((shop) => ({ id: shop.id, name: shop.name })),
+)
+// The server rejects basic-only requests that name a cafe on a higher plan, so if any cafe in
+// view is basic-only the whole board stays in basic mode.
+const basicOnly = computed(() =>
+  ownedNames.value.some((shop) => analyticsLevel((feature) => hasFeature(shop.id, feature)) === 'basic'),
 )
 const ownedIds = () => ownedNames.value.map((shop) => shop.id)
 const pageStatus = computed(() => {
@@ -88,11 +94,11 @@ const pageError = computed(() => portalError.value || error.value)
 
 const reload = (days: TrafficRangeDays) => {
   if (ownedNames.value.length === 0) return
-  void loadDaily(days, ownedNames.value)
-  void adStats.loadOwnerFeatured(ownedIds(), days)
+  void loadDaily(days, ownedNames.value, undefined, basicOnly.value)
+  void adStats.loadOwnerFeatured(ownedIds(), days, basicOnly.value)
   // A benchmark compares one cafe, so it only shows for owners with a single cafe here.
   const only = ownedNames.value.length === 1 ? ownedNames.value[0] : null
-  if (only) void benchmark.load(only.id, days)
+  if (only) void benchmark.load(only.id, days, basicOnly.value)
   else benchmark.clear()
 }
 
@@ -104,12 +110,12 @@ const onRange = (days: TrafficRangeDays) => {
 
 const onRecords = (payload: ShopTrafficRecordsQuery) => {
   records.value = payload
-  void loadEvents({ ...payload, shopIds: ownedIds() })
+  void loadEvents({ ...payload, shopIds: ownedIds(), basic: basicOnly.value })
 }
 
 const onMore = () => {
   if (!records.value) return
-  void loadEvents({ ...records.value, append: true, shopIds: ownedIds() })
+  void loadEvents({ ...records.value, append: true, shopIds: ownedIds(), basic: basicOnly.value })
 }
 
 // Share one in-flight boot so mount and view-enter do not double-load.

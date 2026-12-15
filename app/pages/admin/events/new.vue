@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Add event"
-      lede="Pin it in the Philippines, set the gathering hours, and choose when it should appear."
+      lede="Pin it, set its hours, and choose when it shows."
       :status="'ready'"
     >
       <p v-if="formError" class="admin-error" role="alert">{{ formError }}</p>

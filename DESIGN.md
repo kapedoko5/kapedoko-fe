@@ -266,6 +266,10 @@ Shown when any cafe has `markerTier === 'promoted'` or `markerTier === 'partner'
 ### Print Link
 Teal `#1F6F6B`, 700, 1px underline with 3px offset. Title size (0.95rem) for Sign in, How it works, and Create an account; label size (0.75rem) in the landing footer. Focus is a 2px teal outline with 3px offset. Never orange text links on stock.
 
+### Stamp Card Wallet (`/app/wallet`)
+
+Owner art lives only inside the card face (1.586:1, 16px corners, 1px ink-mix border); everything around it stays the label system. Cards stack as ~56px peek strips separated by a flat shelf-colored cut line, not shadows. Tapping a card lifts it to the top with a short spring while the rest compact into a pile below; tapping it again or "Show back" flips it 180° on Y to the stamp grid, QR and short code. Vouchers are perforated tickets that tear open to reveal their QR; used or expired tickets go flat grey with no QR. Reduced motion removes the lift, pile slide and 3D rotation: cards jump into place and front/back crossfade in ~150ms. Each card is a button with `aria-expanded`; the flip control is a labelled button, never icon-only. The cashier counter (`/app/counter`) uses the same flat print language, with brick banners for refusals and an explicit confirm before any stamp or redemption.
+
 ### Landing Sticky Header
 Shelf field `#F2F2F2`, 12% ink hairline, min-height 64px, 20px gutter. Wordmark left, Open the app right. How it works is a print link that appears from 600px. Sticky; not the Home greeting row and not the `/app` tab bar.
 

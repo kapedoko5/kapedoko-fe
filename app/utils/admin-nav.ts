@@ -1,23 +1,47 @@
 import { isShopId } from './approved-shops'
 
+/**
+ * Every admin section, in menu order. The menu groups them by task (see ADMIN_NAV_GROUPS):
+ * the work queues first, then the catalog, owners, promotions and settings.
+ */
 export const ADMIN_NAV = [
-  { id: 'dashboard', label: 'Dashboard', href: '/admin' },
+  { id: 'dashboard', label: 'Overview', href: '/admin' },
   { id: 'analytics', label: 'Analytics', href: '/admin/analytics' },
-  { id: 'cafes', label: 'Cafes', href: '/admin/cafes' },
-  { id: 'audits', label: 'Audits', href: '/admin/audits' },
-  { id: 'verifications', label: 'Proofs', href: '/admin/verifications' },
   { id: 'requests', label: 'Requests', href: '/admin/requests' },
   { id: 'claims', label: 'Claims', href: '/admin/claims' },
-  { id: 'partnerships', label: 'Partnerships', href: '/admin/partnerships' },
-  { id: 'ads', label: 'Ads', href: '/admin/ads' },
+  { id: 'verifications', label: 'Proofs', href: '/admin/verifications' },
+  { id: 'audits', label: 'Audits', href: '/admin/audits' },
+  { id: 'moderation', label: 'Reports', href: '/admin/moderation' },
+  { id: 'cafes', label: 'Cafes', href: '/admin/cafes' },
   { id: 'events', label: 'Events', href: '/admin/events' },
-  { id: 'badges', label: 'Badges', href: '/admin/badges' },
   { id: 'vibe-tags', label: 'Vibe tags', href: '/admin/vibe-tags' },
-  { id: 'price-marks', label: 'Price marks', href: '/admin/price-marks' },
+  { id: 'badges', label: 'Badges', href: '/admin/badges' },
   { id: 'theme', label: 'Theme', href: '/admin/theme' },
+  { id: 'owners', label: 'Owners', href: '/admin/owners' },
+  { id: 'plans', label: 'Plans', href: '/admin/plans' },
+  { id: 'pioneers', label: 'Pioneers', href: '/admin/pioneers' },
+  { id: 'stamp-cards', label: 'Stamp cards', href: '/admin/stamp-cards' },
+  { id: 'ads', label: 'Ads', href: '/admin/ads' },
+  { id: 'partnerships', label: 'Pins & add-ons', href: '/admin/partnerships' },
+  { id: 'price-marks', label: 'Price marks', href: '/admin/price-marks' },
   { id: 'users', label: 'Users', href: '/admin/users' },
-  { id: 'moderation', label: 'Moderation', href: '/admin/moderation' },
 ] as const
+
+export type AdminNavId = (typeof ADMIN_NAV)[number]['id']
+export type AdminNavItem = (typeof ADMIN_NAV)[number]
+
+/** Menu headings. `label: ''` renders the group without a heading (Overview, Analytics). */
+export const ADMIN_NAV_GROUPS: ReadonlyArray<{ id: string, label: string, ids: readonly AdminNavId[] }> = [
+  { id: 'home', label: '', ids: ['dashboard', 'analytics'] },
+  { id: 'review', label: 'Review', ids: ['requests', 'claims', 'verifications', 'audits', 'moderation'] },
+  { id: 'catalog', label: 'Catalog', ids: ['cafes', 'events', 'vibe-tags', 'badges', 'theme'] },
+  { id: 'owners', label: 'Owners', ids: ['owners', 'plans', 'pioneers', 'stamp-cards'] },
+  { id: 'promote', label: 'Promote', ids: ['ads', 'partnerships'] },
+  { id: 'settings', label: 'Settings', ids: ['price-marks', 'users'] },
+]
+
+/** Auditors work visits first, then owner proofs. Matches app/middleware/admin + auditor gating. */
+const AUDITOR_NAV_IDS: readonly AdminNavId[] = ['audits', 'verifications']
 
 /** Parent target for a nested admin page. Always an explicit route — never history.back(). */
 export type AdminBackNav = {
@@ -76,6 +100,10 @@ export function adminBackNav(
     return { to: '/admin/badges', label: 'Badges' }
   }
 
+  if (current.startsWith('/admin/stamp-cards/') && current !== '/admin/stamp-cards/') {
+    return { to: '/admin/stamp-cards', label: 'Stamp cards' }
+  }
+
   if (current.startsWith('/admin/vibe-tags/') && current !== '/admin/vibe-tags/') {
     return { to: '/admin/vibe-tags', label: 'Vibe tags' }
   }
@@ -87,22 +115,46 @@ export function adminBackNav(
   return null
 }
 
-export function staffNav(role: 'admin' | 'auditor' | string | null | undefined) {
-  if (role === 'auditor') return ADMIN_NAV.filter((item) => item.id === 'audits' || item.id === 'verifications')
+export function staffNav(role: 'admin' | 'auditor' | string | null | undefined): AdminNavItem[] {
+  if (role === 'auditor') {
+    return AUDITOR_NAV_IDS.map((id) => ADMIN_NAV.find((item) => item.id === id)!)
+  }
   return [...ADMIN_NAV]
 }
 
-export function adminNavIdFromPath(path: string): (typeof ADMIN_NAV)[number]['id'] {
+/** Grouped menu for the shell. Auditors get one Review group with only their two sections. */
+export function staffNavGroups(role: 'admin' | 'auditor' | string | null | undefined): Array<{
+  id: string
+  label: string
+  items: AdminNavItem[]
+}> {
+  const allowed = staffNav(role)
+  if (role === 'auditor') return [{ id: 'review', label: 'Review', items: allowed }]
+  const byId = new Map(allowed.map((item) => [item.id, item]))
+  return ADMIN_NAV_GROUPS
+    .map((group) => ({
+      id: group.id,
+      label: group.label,
+      items: group.ids.map((id) => byId.get(id)).filter((item): item is AdminNavItem => Boolean(item)),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+export function adminNavIdFromPath(path: string): AdminNavId {
   if (path.startsWith('/admin/analytics')) return 'analytics'
   if (path.includes('/verifications')) return 'verifications'
   if (path.includes('/audits')) return 'audits'
   if (path.startsWith('/admin/cafes')) return 'cafes'
   if (path.startsWith('/admin/requests')) return 'requests'
   if (path.startsWith('/admin/claims')) return 'claims'
+  if (path.startsWith('/admin/owners')) return 'owners'
+  if (path.startsWith('/admin/pioneers')) return 'pioneers'
+  if (path.startsWith('/admin/plans')) return 'plans'
   if (path.startsWith('/admin/partnerships')) return 'partnerships'
   if (path.startsWith('/admin/ads')) return 'ads'
   if (path.startsWith('/admin/events')) return 'events'
   if (path.startsWith('/admin/badges')) return 'badges'
+  if (path.startsWith('/admin/stamp-cards')) return 'stamp-cards'
   if (path.startsWith('/admin/vibe-tags')) return 'vibe-tags'
   if (path.startsWith('/admin/price-marks')) return 'price-marks'
   if (path.startsWith('/admin/theme')) return 'theme'

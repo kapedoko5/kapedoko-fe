@@ -28,6 +28,7 @@
   <footer class="landing-close__foot">
     <div class="landing-container">
       <NuxtLink to="/privacy">Privacy</NuxtLink>
+      <NuxtLink to="/terms">Terms</NuxtLink>
       <NuxtLink to="/login?redirect=/app">Sign in</NuxtLink>
     </div>
   </footer>

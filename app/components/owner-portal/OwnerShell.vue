@@ -8,7 +8,7 @@
         @click="navOpen = false"
       />
 
-      <aside class="owner-shell__nav" :aria-hidden="!desktop && !navOpen">
+      <aside :id="navId" class="owner-shell__nav" :aria-hidden="!desktop && !navOpen">
         <div class="owner-shell__brand">
           <img src="/assets/kapedoko-horizontal-text_dark.png" alt="kapé DOKO" width="132" height="28" />
           <p>Owner desk</p>
@@ -23,26 +23,39 @@
           </button>
         </div>
         <nav aria-label="Owner desk">
-          <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
-          <NuxtLink
-            v-for="item in items"
-            :key="item.id"
-            v-slot="{ href }"
-            :to="item.href"
-            custom
+          <div
+            v-for="group in groups"
+            :key="group.id"
+            class="owner-shell__group"
+            role="group"
+            :aria-labelledby="group.label ? `${navId}-${group.id}` : undefined"
           >
-            <a
-              :href="href"
-              class="owner-shell__link"
-              :class="{ 'is-active': active === item.id }"
-              :aria-current="active === item.id ? 'page' : undefined"
-              @click.prevent="go(item.href)"
+            <p v-if="group.label" :id="`${navId}-${group.id}`" class="owner-shell__group-label">{{ group.label }}</p>
+            <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
+            <NuxtLink
+              v-for="item in group.items"
+              :key="item.id"
+              v-slot="{ href }"
+              :to="item.href"
+              custom
             >
-              <span class="owner-shell__link-mark" aria-hidden="true" />
-              {{ item.label }}
-              <span v-if="item.id === 'claims' && claimCount > 0" class="owner-shell__badge">{{ claimCount }}</span>
-            </a>
-          </NuxtLink>
+              <a
+                :href="href"
+                class="owner-shell__link"
+                :class="{ 'is-active': active === item.id }"
+                :aria-current="active === item.id ? 'page' : undefined"
+                @click.prevent="go(item.href)"
+              >
+                <span class="owner-shell__link-mark" aria-hidden="true" />
+                {{ item.label }}
+                <span
+                  v-if="item.id === 'claims' && waitingCount > 0"
+                  class="owner-shell__badge"
+                  :aria-label="`${waitingCount} waiting`"
+                >{{ waitingCount }}</span>
+              </a>
+            </NuxtLink>
+          </div>
         </nav>
         <button type="button" class="owner-shell__signout" :disabled="signingOut" @click="onSignOut">
           {{ signingOut ? 'Signing out…' : 'Sign out' }}
@@ -51,15 +64,17 @@
       </aside>
 
       <div class="owner-shell__main" :inert="navOpen && !desktop ? true : undefined">
+        <!-- Sticky bar keeps Menu + bell in reach while the page scrolls; lede and actions scroll away. -->
         <header class="owner-shell__top">
           <button
             type="button"
             class="owner-shell__menu"
             :aria-expanded="navOpen"
-            :aria-label="navOpen ? 'Close owner navigation' : 'Open owner navigation'"
+            :aria-controls="navId"
             @click="navOpen = !navOpen"
           >
-            Menu
+            <MenuIcon :size="18" :stroke-width="2.25" aria-hidden="true" />
+            <span>Menu</span>
           </button>
           <div class="owner-shell__heading" :class="{ 'has-back': Boolean(backNav) }">
             <OwnerBackButton
@@ -69,13 +84,15 @@
               @navigate="go"
             />
             <h1>{{ title }}</h1>
-            <p v-if="lede">{{ lede }}</p>
           </div>
           <NotificationBell class="owner-shell__bell" :on-open="openNotifications" />
+        </header>
+        <div v-if="lede || $slots.actions" class="owner-shell__intro">
+          <p v-if="lede" class="owner-shell__lede">{{ lede }}</p>
           <div v-if="$slots.actions" class="owner-shell__actions">
             <slot name="actions" />
           </div>
-        </header>
+        </div>
         <div
           class="owner-shell__body"
           :aria-busy="!status || status === 'idle' || status === 'loading' ? 'true' : undefined"
@@ -100,6 +117,7 @@
 
 <script lang="ts" setup>
 import { IonContent, useIonRouter } from '@ionic/vue'
+import { Menu as MenuIcon } from 'lucide-vue-next'
 import OwnerBackButton from '~/components/owner-portal/OwnerBackButton.vue'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerBusyOverlay from '~/components/owner-portal/OwnerBusyOverlay.vue'
@@ -107,9 +125,11 @@ import OwnerConfirmHost from '~/components/owner-portal/OwnerConfirmHost.vue'
 import OwnerToastStack from '~/components/owner-portal/OwnerToastStack.vue'
 import NotificationBell from '~/components/notifications/NotificationBell.vue'
 import { isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
-import { OWNER_NAV, ownerBackNav, ownerNavIdFromPath, settleOwnerIonPages } from '~/utils/owner-nav'
+import { ownerBackNav, ownerNavGroups, ownerNavIdFromPath, settleOwnerIonPages } from '~/utils/owner-nav'
 import { PORTAL_PAGE_PATH_ATTR, portalNavGate } from '~/utils/portal-nav'
-import { ownerForbiddenCopy } from '~/utils/owner-portal'
+import { ownerForbiddenCopy, waitingOwnerClaims } from '~/utils/owner-portal'
+import type { ShopClaimRow } from '~/types/shop'
+import { EXPANDED_MIN_PX } from '~/utils/viewport-layout'
 
 const props = withDefaults(
   defineProps<{
@@ -133,6 +153,7 @@ const desktop = ref(true)
 const shellEl = ref<HTMLElement | null>(null)
 const signingOut = ref(false)
 const feedbackOwnerId = useId()
+const navId = `owner-nav-${feedbackOwnerId}`
 const feedbackHostId = useState<string | null>('kd-owner-feedback-host', () => null)
 let feedbackReleased = false
 const claimFeedbackHost = () => {
@@ -148,7 +169,10 @@ const browserPath = () => (
 const livePath = (path = route.path) => resolveAppPath(path, browserPath()) || path
 const ownedPath = livePath()
 const pendingPath = useState<string | null>('kd-owner-nav-path', () => null)
-const items = OWNER_NAV
+const groups = ownerNavGroups()
+/* Claims badge: a page's own count wins; otherwise read the claims useShopOwnership already cached. */
+const cachedClaims = useState<ShopClaimRow[]>('kd-shop-claims', () => [])
+const waitingCount = computed(() => props.claimCount || waitingOwnerClaims(cachedClaims.value).length)
 const active = computed(() => ownerNavIdFromPath(pendingPath.value || route.path))
 const revealAppTabBar = useRevealAppTabBar()
 useHideAppTabs(shellEl, 'owner')
@@ -174,7 +198,7 @@ const backNav = computed(() => {
 const settleOwnerPages = () => settleOwnerIonPages()
 
 const onResize = () => {
-  desktop.value = window.innerWidth >= 1024
+  desktop.value = window.innerWidth >= EXPANDED_MIN_PX
   if (desktop.value) navOpen.value = false
 }
 
@@ -274,6 +298,7 @@ watch(() => route.path, (routePath) => {
 }
 
 .owner-shell {
+  --owner-gutter: 20px;
   display: grid;
   min-height: 100%;
   background: #f2f2f2;
@@ -339,7 +364,34 @@ watch(() => route.path, (routePath) => {
 
 .owner-shell__nav nav {
   display: grid;
+  flex: 1 1 auto;
+  align-content: start;
   gap: 4px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.owner-shell__group {
+  display: grid;
+  gap: 4px;
+}
+
+.owner-shell__group + .owner-shell__group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--kd-ink) 12%, transparent);
+}
+
+.owner-shell__group-label {
+  margin: 0;
+  padding: 2px 16px 2px;
+  color: color-mix(in srgb, var(--kd-ink) 64%, #faf8f5);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
 }
 
 .owner-shell__link {
@@ -419,18 +471,50 @@ watch(() => route.path, (routePath) => {
 }
 
 .owner-shell__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px 20px;
-  padding: max(20px, env(safe-area-inset-top)) 20px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-areas: "menu heading bell";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(var(--owner-gutter), env(safe-area-inset-right))
+    10px
+    max(var(--owner-gutter), env(safe-area-inset-left));
   border-bottom: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
   background: #faf8f5;
 }
 
 .owner-shell__heading {
-  flex: 1;
+  grid-area: heading;
   min-width: 0;
+}
+
+.owner-shell__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding:
+    20px
+    max(var(--owner-gutter), env(safe-area-inset-right))
+    0
+    max(var(--owner-gutter), env(safe-area-inset-left));
+}
+
+.owner-shell__lede {
+  flex: 1 1 20rem;
+  min-width: 0;
+  max-width: 62ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--kd-ink) 72%, #faf8f5);
+  font-size: 0.7875rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .owner-shell__heading.has-back {
@@ -446,13 +530,14 @@ watch(() => route.path, (routePath) => {
 
 .owner-shell__heading h1 {
   margin: 0;
-  font-size: 1.325rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: clamp(1.125rem, 0.95rem + 0.9vw, 1.325rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
 
-.owner-shell__heading p,
 .owner-shell__state {
   margin: 8px 0 0;
   color: color-mix(in srgb, var(--kd-ink) 72%, #faf8f5);
@@ -465,7 +550,20 @@ watch(() => route.path, (routePath) => {
   font-weight: 700;
 }
 
+.owner-shell__menu {
+  grid-area: menu;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+}
+
+.owner-shell__menu svg {
+  flex: none;
+}
+
 .owner-shell__bell {
+  grid-area: bell;
   flex: 0 0 44px;
 }
 
@@ -479,7 +577,11 @@ watch(() => route.path, (routePath) => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 20px 20px 36px;
+  padding:
+    20px
+    max(var(--owner-gutter), env(safe-area-inset-right))
+    calc(36px + env(safe-area-inset-bottom))
+    max(var(--owner-gutter), env(safe-area-inset-left));
 }
 
 .owner-shell__body > .owner-shell__state {
@@ -532,8 +634,10 @@ watch(() => route.path, (routePath) => {
   }
 }
 
-@media (min-width: 1024px) {
+/* Same expanded breakpoint as AdminShell and the app rail (EXPANDED_MIN_PX). */
+@media (min-width: 840px) {
   .owner-shell {
+    --owner-gutter: 32px;
     grid-template-columns: 224px minmax(0, 1fr);
   }
 
@@ -542,6 +646,8 @@ watch(() => route.path, (routePath) => {
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .owner-shell__menu {
@@ -549,16 +655,44 @@ watch(() => route.path, (routePath) => {
   }
 
   .owner-shell__top {
-    padding: max(24px, env(safe-area-inset-top)) 32px 20px;
+    grid-template-areas: "heading bell";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: 16px;
+  }
+
+  .owner-shell__intro {
+    max-width: 820px;
+    padding-top: 28px;
   }
 
   .owner-shell__body {
-    padding: 28px 32px 48px;
+    padding-top: 28px;
+    padding-bottom: 48px;
     max-width: 820px;
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 359px) {
+  .owner-shell {
+    --owner-gutter: 12px;
+  }
+
+  .owner-shell__menu span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .owner-shell__menu {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 839px) {
   .owner-shell.is-nav-open .owner-shell__scrim {
     display: block;
     position: fixed;

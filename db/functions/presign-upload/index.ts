@@ -10,7 +10,7 @@ const LOGO_MAX_BYTES = 2 * 1024 * 1024
 const BANNER_MAX_BYTES = 4 * 1024 * 1024
 const AUDIT_PHOTO_MAX_BYTES = 4 * 1024 * 1024
 
-type UploadPurpose = 'shop-logo' | 'shop-photo' | 'shop-poster' | 'ad-banner' | 'audit-photo' | 'event-image' | 'badge-icon' | 'amenity-proof'
+type UploadPurpose = 'shop-logo' | 'shop-photo' | 'shop-poster' | 'ad-banner' | 'audit-photo' | 'event-image' | 'badge-icon' | 'amenity-proof' | 'stamp-card'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -79,6 +79,7 @@ function parsePurpose(value: unknown): UploadPurpose {
   if (value === 'amenity-proof') return 'amenity-proof'
   if (value === 'shop-photo') return 'shop-photo'
   if (value === 'shop-poster') return 'shop-poster'
+  if (value === 'stamp-card') return 'stamp-card'
   return 'shop-logo'
 }
 
@@ -90,6 +91,7 @@ function purposeFolder(purpose: UploadPurpose): string {
   if (purpose === 'amenity-proof') return 'amenity-proofs'
   if (purpose === 'shop-photo') return 'shop-photos'
   if (purpose === 'shop-poster') return 'shop-posters'
+  if (purpose === 'stamp-card') return 'stamp-cards'
   return 'shop-logos'
 }
 
@@ -174,6 +176,12 @@ async function canUploadAmenityProof(auth: AuthUser): Promise<boolean> {
   return Array.isArray(rows) && rows.length > 0
 }
 
+/** Stamp card backgrounds: the same owners as amenity proof, plus admins. */
+async function canUploadStampCard(auth: AuthUser): Promise<boolean> {
+  if (await isAdmin(auth)) return true
+  return canUploadAmenityProof(auth)
+}
+
 function validateImageMeta(
   purpose: UploadPurpose,
   contentType: string,
@@ -192,7 +200,9 @@ function validateImageMeta(
           ? 'Keep the icon under 2 MB.'
           : purpose === 'shop-poster'
             ? 'Keep the poster under 4 MB.'
-            : 'Keep the photo under 4 MB.',
+            : purpose === 'stamp-card'
+              ? 'Keep the card image under 4 MB.'
+              : 'Keep the photo under 4 MB.',
     }
   }
   return { ext }
@@ -207,7 +217,9 @@ function r2UploadError(status: number, purpose: UploadPurpose): string {
         ? 'Icon'
         : purpose === 'shop-poster'
           ? 'Poster'
-          : 'Photo'
+          : purpose === 'stamp-card'
+            ? 'Card image'
+            : 'Photo'
   if (status === 403) {
     return `${noun} upload credentials are invalid. Check R2 secrets on presign-upload.`
   }
@@ -274,6 +286,9 @@ async function handleMultipartUpload(
   if (purpose === 'amenity-proof' && !(await canUploadAmenityProof(auth))) {
     return json(403, { error: 'Only a verified cafe owner can upload amenity proof.' })
   }
+  if (purpose === 'stamp-card' && !(await canUploadStampCard(auth))) {
+    return json(403, { error: 'Only a verified cafe owner can upload a stamp card image.' })
+  }
 
   const file = form.get('file')
   if (!(file instanceof File)) {
@@ -289,7 +304,7 @@ async function handleMultipartUpload(
   return uploadToR2(config, auth.id, purpose, file.type, validation.ext, body)
 }
 
-const ADMIN_ASSET_KEY = /^(shop-logos|shop-photos|shop-posters|ad-banners|audit-photos|event-images|badge-icons|amenity-proofs)\/[A-Za-z0-9][A-Za-z0-9/_.:-]*$/
+const ADMIN_ASSET_KEY = /^(shop-logos|shop-photos|shop-posters|ad-banners|audit-photos|event-images|badge-icons|amenity-proofs|stamp-cards)\/[A-Za-z0-9][A-Za-z0-9/_.:-]*$/
 const ADMIN_ASSET_KEY_LIMIT = 80
 
 function uniqueDeletableObjectKeys(value: unknown): string[] {
@@ -372,6 +387,9 @@ async function handlePresignRequest(
   }
   if (purpose === 'amenity-proof' && !(await canUploadAmenityProof(auth))) {
     return json(403, { error: 'Only a verified cafe owner can upload amenity proof.' })
+  }
+  if (purpose === 'stamp-card' && !(await canUploadStampCard(auth))) {
+    return json(403, { error: 'Only a verified cafe owner can upload a stamp card image.' })
   }
 
   const contentType = String(payload.contentType ?? '')

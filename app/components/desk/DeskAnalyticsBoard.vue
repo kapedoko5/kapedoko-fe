@@ -34,6 +34,18 @@
           :days="range"
         />
         <template v-else>
+          <PlanLocked
+            v-if="basic && tab === 'statistics' && tone === 'owner'"
+            compact
+            feature="Full analytics"
+            tier="Pro"
+          >
+            Basic analytics shows totals for the last 30 days. Full analytics, with longer ranges, busy times and visit records, comes with the Pro plan.
+          </PlanLocked>
+          <p v-else-if="basic && tab === 'statistics'" :class="emptyClass">
+            Upgrade to Pro for full analytics.
+          </p>
+
           <AnalyticsInsights v-if="insights.length" :insights="insights" />
 
           <PromotionSplit
@@ -245,6 +257,7 @@
 
 <script lang="ts" setup>
 import { Capacitor } from '@capacitor/core'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
 import ActivityLog from '~/components/desk/analytics/ActivityLog.vue'
 import CafeLedger, { type LedgerColumn, type LedgerRow } from '~/components/desk/analytics/CafeLedger.vue'
 import EmptyState from '~/components/desk/analytics/EmptyState.vue'
@@ -269,6 +282,7 @@ import {
   TRAFFIC_LEDGER_SURFACES,
   TRAFFIC_PAGE_SIZE,
   availableTrafficRanges,
+  BASIC_ANALYTICS_DAYS,
   availableTrafficTabs,
   cafeAnalyticsPath,
   filterCafeTraffic,
@@ -332,6 +346,8 @@ const props = defineProps<{
   benchmark?: BenchmarkRow[] | null
   /** Owner cafe desk only: listing facts for the completeness score and photo hint. */
   listing?: ListingCompletenessInput | null
+  /** Basic (Starter) analytics: last 30 days, no comparison, hourly, records, benchmark or promotion. */
+  basic?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -345,11 +361,13 @@ const basePath = route.path
 const focusedShopId = computed(() => props.shopId?.trim() || '')
 const isCafeDesk = computed(() => Boolean(focusedShopId.value))
 // Vibes compares many cafes, so only the admin all-cafes board offers it.
-const tabIds = computed(() => availableTrafficTabs(props.tone).filter((id) => id !== 'vibes' || (props.tone === 'admin' && !isCafeDesk.value)))
+const tabIds = computed(() => availableTrafficTabs(props.tone)
+  .filter((id) => id !== 'vibes' || (props.tone === 'admin' && !isCafeDesk.value))
+  .filter((id) => !props.basic || (id !== 'records' && id !== 'promotion')))
 const initial = parseAnalyticsQuery(route.query, tabIds.value)
 
 const tab = ref<TrafficTabId>(initial.tab)
-const range = ref<TrafficRangeDays>(initial.range)
+const range = ref<TrafficRangeDays>(props.basic && initial.range > BASIC_ANALYTICS_DAYS ? 30 : initial.range)
 const recordsFilter = ref<RecordsKindFilter>('all')
 const recordsShopId = ref('')
 const shopQuery = ref('')
@@ -375,7 +393,8 @@ watch(tabIds, (list) => {
   if (!list.includes(tab.value)) tab.value = 'statistics'
 })
 // 90 days needs the rollup RPC. Until it is deployed, only the ranges the view can serve show.
-const ranges = computed(() => availableTrafficRanges(!trafficRollupMissing.value))
+const ranges = computed(() => availableTrafficRanges(!trafficRollupMissing.value)
+  .filter((days) => !props.basic || days <= BASIC_ANALYTICS_DAYS))
 watch(ranges, (list) => {
   if (!list.includes(range.value)) range.value = 30
 })
@@ -473,7 +492,7 @@ watch(
     if (key === audienceKey) return
     audienceKey = key
     void audience.loadCheckinHourly(scopeIds.value)
-    void audience.loadTrafficHourly(range.value, scopeIds.value.length ? scopeIds.value : null)
+    void audience.loadTrafficHourly(range.value, scopeIds.value.length ? scopeIds.value : null, props.basic)
     void audience.loadReviews(scopeIds.value, range.value)
   },
   { immediate: true },

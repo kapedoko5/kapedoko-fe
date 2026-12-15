@@ -18,6 +18,7 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   'owner',
   'moderation',
   'staff',
+  'loyalty',
 ]
 
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
@@ -26,6 +27,7 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> 
   owner: 'Cafes you manage',
   moderation: 'Reviews and reports',
   staff: 'Staff queue',
+  loyalty: 'Stamp cards',
 }
 
 export const NOTIFICATION_CATEGORY_HINTS: Record<NotificationCategory, string> = {
@@ -34,6 +36,7 @@ export const NOTIFICATION_CATEGORY_HINTS: Record<NotificationCategory, string> =
   owner: 'Updates about the listings you keep up to date.',
   moderation: 'When a moderator acts on something you posted or reported.',
   staff: 'New cafes, claims, and reports waiting on the team.',
+  loyalty: 'New stamps, unlocked rewards, and used vouchers.',
 }
 
 /** Where a notification goes when its own link is missing or unsafe. */
@@ -43,6 +46,7 @@ export const NOTIFICATION_FALLBACK_PATHS: Record<NotificationCategory, string> =
   owner: '/owner',
   moderation: '/app/profile',
   staff: '/admin',
+  loyalty: '/app/wallet',
 }
 
 const CATEGORY_VISUALS: Record<NotificationCategory, NotificationVisual> = {
@@ -51,9 +55,12 @@ const CATEGORY_VISUALS: Record<NotificationCategory, NotificationVisual> = {
   owner: { icon: 'pencil', tone: 'teal' },
   moderation: { icon: 'flag', tone: 'brick' },
   staff: { icon: 'inbox', tone: 'ink' },
+  loyalty: { icon: 'badge-check', tone: 'orange' },
 }
 
-const IN_APP_PREFIXES = ['/app', '/owner', '/admin'] as const
+// '/app' already covers '/app/wallet' and '/app/counter'; listed so the
+// stamp card links stay allowed if '/app' is ever narrowed.
+const IN_APP_PREFIXES = ['/app', '/app/wallet', '/owner', '/admin'] as const
 const AUTH_PATHS = ['/owner/login']
 
 export function isNotificationCategory(value: unknown): value is NotificationCategory {
@@ -72,6 +79,11 @@ export function notificationVisual(type: unknown, category: unknown): Notificati
   const event = typeof type === 'string' ? type.trim().toLowerCase() : ''
   const [subject = '', action = ''] = event.split('.', 2)
 
+  if (subject === 'loyalty') {
+    if (action === 'reward_unlocked') return { icon: 'badge-check', tone: 'teal' }
+    if (action === 'voucher_redeemed') return { icon: 'circle-check', tone: 'teal' }
+    return base
+  }
   if (/(approved|verified|published|accepted|accept|resolved)$/.test(action)) {
     return subject === 'claim'
       ? { icon: 'badge-check', tone: 'teal' }

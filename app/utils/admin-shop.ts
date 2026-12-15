@@ -57,7 +57,7 @@ export function adminCafeHasErrors(input: AdminCafeInput): boolean {
   return Object.values(adminCafeErrors(input)).some(Boolean)
 }
 
-const ADMIN_ASSET_KEY = /^(shop-logos|shop-photos|shop-posters|ad-banners|audit-photos|event-images|badge-icons|amenity-proofs)\/[A-Za-z0-9][A-Za-z0-9/_.:-]*$/
+const ADMIN_ASSET_KEY = /^(shop-logos|shop-photos|shop-posters|ad-banners|audit-photos|event-images|badge-icons|amenity-proofs|stamp-cards)\/[A-Za-z0-9][A-Za-z0-9/_.:-]*$/
 const ADMIN_ASSET_KEY_LIMIT = 80
 
 export function uniqueDeletableAdminObjectKeys(value: unknown, limit = ADMIN_ASSET_KEY_LIMIT): string[] {
@@ -236,6 +236,38 @@ export function cafeDeskDoneCopy(action: CafeDeskConfirmAction, name: string): s
   if (action === 'unpublish') return `${name} left Home and Map.`
   if (action === 'reject') return `${name} stays off Home and Map.`
   return deleteCafeDoneCopy(name)
+}
+
+function bulkCafeCount(count: number): string {
+  return count === 1 ? '1 cafe' : `${count} cafes`
+}
+
+/** Only hidden cafes can be published; others in the ticked set are skipped. */
+export function bulkPublishTargets<T extends { status: ShopStatus }>(shops: T[]): T[] {
+  return shops.filter((shop) => shop.status === 'hidden')
+}
+
+export function bulkPublishLabel(count: number): string {
+  return count > 0 ? `Publish ${count} selected` : 'Publish selected'
+}
+
+export function bulkPublishNothingCopy(): string {
+  return 'None of the selected cafes are hidden, so there is nothing to publish.'
+}
+
+export function bulkPublishConfirmTitle(count: number): string {
+  return `Publish ${bulkCafeCount(count)}?`
+}
+
+export function bulkPublishConfirmMessage(count: number, skipped: number): string {
+  const live = count === 1 ? 'It goes' : 'They go'
+  const base = `${live} live on Home and Map.`
+  if (skipped <= 0) return base
+  return `${base} ${bulkCafeCount(skipped)} ${skipped === 1 ? 'is' : 'are'} not hidden and will be skipped.`
+}
+
+export function bulkPublishDoneCopy(count: number): string {
+  return count === 1 ? '1 cafe is on Home and Map.' : `${count} cafes are on Home and Map.`
 }
 
 export function cafeDeskConfirmVariant(action: CafeDeskConfirmAction): 'default' | 'destructive' {

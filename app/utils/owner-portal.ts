@@ -94,17 +94,17 @@ export function ownerClaimsForFilter(
 
 export function ownerClaimsEmptyCopy(filter: ShopClaimStatus | 'all'): string {
   if (filter === 'pending') return 'No claims waiting on admin.'
-  if (filter === 'verified') return 'No verified cafes yet. An admin stamps a claim before a listing lands on this shelf.'
+  if (filter === 'verified') return 'No verified cafes yet. Approved claims show here.'
   if (filter === 'rejected') return 'No rejected claims.'
-  return 'Claims you send wait here until an admin verifies them.'
+  return 'No claims yet. Claim a cafe from its page in the app.'
 }
 
 export function ownerCafesEmptyCopy(): string {
-  return 'No cafes on this shelf yet. After an admin verifies a claim, the listing lands here so you can keep hours and contact current.'
+  return 'No cafes yet. Once we approve your claim, the cafe shows here.'
 }
 
 export function ownerDeskCafesEmptyCopy(waitingCount: number): string {
-  if (waitingCount > 0) return 'Nothing on the shelf yet. The rail above is what still waits on admin.'
+  if (waitingCount > 0) return 'No cafes yet. Your claims waiting on admin are above.'
   return ownerCafesEmptyCopy()
 }
 

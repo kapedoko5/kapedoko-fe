@@ -52,7 +52,7 @@
             Need an account?
             <NuxtLink to="/register">Create an account</NuxtLink>
           </p>
-          <p>Claim a listed cafe in the app. An admin verifies it before this desk opens.</p>
+          <p>Claim a listed cafe in the app. An admin verifies it before this desk opens, and the cafe starts on the Starter plan.</p>
         </div>
       </div>
     </IonContent>

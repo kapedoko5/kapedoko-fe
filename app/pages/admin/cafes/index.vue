@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Cafes"
-      lede="Search, edit, publish, or delete a cafe immediately. Location is not limited to Metro Manila."
+      lede="Find, edit, and publish any cafe."
       :status="status"
       :error="error"
       :pending-count="counts.pending"
@@ -16,7 +16,7 @@
           :disabled="busy"
           @click="toggleBulk"
         >
-          {{ bulkMode ? 'Done ticking' : 'Tick cafes' }}
+          {{ bulkMode ? 'Done' : 'Select' }}
         </button>
         <NuxtLink class="admin-btn admin-btn--ghost" to="/admin/cafes/import">Import CSV</NuxtLink>
         <NuxtLink class="admin-btn" to="/admin/cafes/new">Add cafe</NuxtLink>
@@ -61,6 +61,22 @@
             <span class="cafe-count">{{ tally[filter.id] }}</span>
           </button>
         </div>
+        <div class="cafe-filters" role="group" aria-label="Filter by plan">
+          <button
+            v-for="filter in planFilters"
+            :key="filter.id"
+            type="button"
+            class="admin-chip"
+            :class="{ 'is-active': planFilter === filter.id }"
+            :aria-pressed="planFilter === filter.id"
+            :disabled="filter.id !== 'all' && !shopPlans"
+            @click="planFilter = filter.id"
+          >
+            {{ filter.label }}
+            <span class="cafe-count">{{ planTally[filter.id] }}</span>
+          </button>
+        </div>
+        <p v-if="plansError" class="admin-meta">Plans not shown: {{ plansError }}</p>
         <div class="cafe-filters" role="group" aria-label="Filter by cafe type">
           <button
             v-for="filter in kindFilters"
@@ -83,7 +99,7 @@
         </div>
       </div>
 
-      <div v-if="bulkMode && !logoShop" class="cafe-bulk cafe-board" role="group" aria-label="Bulk cafe type">
+      <div v-if="bulkMode && !logoShop" class="cafe-bulk cafe-board" role="group" aria-label="Bulk cafe actions">
         <p class="cafe-bulk__count" aria-live="polite">{{ bulkTickedCountLabel(selectedIds.size) }}</p>
         <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy" @click="tickPaged">
           This page
@@ -99,6 +115,9 @@
         </button>
         <button type="button" class="admin-btn admin-btn--ghost" :disabled="busy || selectedIds.size === 0" @click="selectedIds = new Set()">
           Clear ticks
+        </button>
+        <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkPublish">
+          {{ bulkPublishLabel(publishTargets.length) }}
         </button>
         <button type="button" class="admin-btn" :disabled="busy || selectedIds.size === 0" @click="bulkSetKind(false)">
           {{ bulkMarkLabel(false) }}
@@ -162,6 +181,7 @@
                 </th>
                 <th>Status</th>
                 <th>Type</th>
+                <th>Plan</th>
                 <th>Address</th>
                 <th>Updated</th>
                 <th>Actions</th>
@@ -203,6 +223,7 @@
                     {{ cafeTypeStamp(shop.is_chain) }}
                   </span>
                 </td>
+                <td>{{ planCell(shop.id) }}</td>
                 <td>{{ shop.address }}</td>
                 <td class="cafe-when">{{ formatAdminDate(shop.updated_at) }}</td>
                 <td>
@@ -268,6 +289,7 @@
                 {{ cafeTypeStamp(shop.is_chain) }}
               </span>
             </p>
+            <p>Plan: {{ planCell(shop.id) }}</p>
             <p>{{ shop.address }}</p>
           </article>
         </div>
@@ -356,6 +378,12 @@ import {
   cafeDeskConfirmMessage,
   cafeDeskConfirmTitle,
   cafeDeskConfirmVariant,
+  bulkPublishConfirmMessage,
+  bulkPublishConfirmTitle,
+  bulkPublishDoneCopy,
+  bulkPublishLabel,
+  bulkPublishNothingCopy,
+  bulkPublishTargets,
   cafeDeskDoneCopy,
   shopStatusWord,
   type CafeDeskAction,
@@ -374,6 +402,7 @@ import {
   missingShopChainSqlCopy,
   shopChainDoneCopy, shopChainDoneTitle, shopChainErrorFallback } from '~/utils/admin-shop-chain'
 import { requestRejectionReasonError } from '~/utils/cafe-requests'
+import { cafeMatchesPlanFilter, cafePlanCellText, type CafePlanFilter, type ShopPlanSummary } from '~/utils/admin-plans'
 import { shopPendingName } from '~/utils/shop-name-review'
 
 definePageMeta({
@@ -385,7 +414,7 @@ const toast = useAdminToast()
 const { ask: askAdmin } = useAdminConfirm()
 const route = useRoute()
 const config = useRuntimeConfig()
-const { shops, counts, status, error, savingId, load, moderate, updateShopLogos, deleteShop, setShopChain } = admin
+const { shops, counts, status, error, savingId, load, moderate, moderateMany, updateShopLogos, deleteShop, setShopChain } = admin
 const publicBase = String(config.public.r2PublicBaseUrl || '')
 const query = ref('')
 const logoShop = ref<ShopRow | null>(null)
@@ -419,9 +448,38 @@ const kindFilter = ref<'all' | 'local' | 'chain'>('all')
 const kindFilters = [
   { id: 'all' as const, label: 'All types' },
   { id: 'local' as const, label: 'Local' },
-  { id: 'chain' as const, label: 'Chains' },
+  { id: 'chain' as const, label: 'Big chains (national)' },
 ]
 
+const plans = useAdminPlans()
+const shopPlans = ref<Map<string, ShopPlanSummary> | null>(null)
+const tierLabels = ref<Record<string, string>>({})
+const plansError = ref('')
+const planFilter = ref<CafePlanFilter>('all')
+const planFilters: { id: CafePlanFilter; label: string }[] = [
+  { id: 'all', label: 'All plans' },
+  { id: 'starter', label: 'Starter' },
+  { id: 'pro', label: 'Pro' },
+  { id: 'chain', label: 'Chain plan' },
+  { id: 'pioneer', label: 'Pioneers' },
+  { id: 'grace', label: 'In grace' },
+]
+const planCell = (shopId: string) => (shopPlans.value ? cafePlanCellText(shopPlans.value.get(shopId), tierLabels.value) : '…')
+const planTally = computed(() => Object.fromEntries(planFilters.map((filter) => [
+  filter.id,
+  shopPlans.value ? shops.value.filter((shop) => cafeMatchesPlanFilter(shopPlans.value!.get(shop.id), filter.id)).length : '',
+])) as Record<CafePlanFilter, number | ''>)
+const loadPlans = async () => {
+  plansError.value = ''
+  try {
+    const verified = admin.claims.value.filter((claim) => claim.status === 'verified')
+    const result = await plans.loadShopPlans(verified)
+    shopPlans.value = result.plans
+    tierLabels.value = result.tierLabels
+  } catch (err) {
+    plansError.value = err instanceof Error ? err.message : 'Could not load plans.'
+  }
+}
 const pending = computed(() => shops.value.filter((shop) => shop.status === 'pending'))
 const nameReviews = computed(() =>
   shops.value.flatMap((shop) => {
@@ -450,6 +508,7 @@ const visible = computed(() => {
     if (statusFilter.value !== 'all' && shop.status !== statusFilter.value) return false
     if (kindFilter.value === 'local' && shop.is_chain === true) return false
     if (kindFilter.value === 'chain' && shop.is_chain !== true) return false
+    if (planFilter.value !== 'all' && shopPlans.value && !cafeMatchesPlanFilter(shopPlans.value.get(shop.id), planFilter.value)) return false
     if (!term) return true
     return `${shop.name} ${shop.address}`.toLowerCase().includes(term)
   })
@@ -468,6 +527,7 @@ const logoSourcesStatus = computed(() => {
 const busy = computed(() => Boolean(savingId.value))
 const pageTick = computed(() => logoTickState(paged.value.map((shop) => shop.id), selectedIds.value))
 const selectedShops = computed(() => shops.value.filter((shop) => selectedIds.value.has(shop.id)))
+const publishTargets = computed(() => bulkPublishTargets(selectedShops.value))
 
 const closeMenu = () => {
   menuShopId.value = null
@@ -477,7 +537,7 @@ const toggleMenu = (id: string) => {
   menuShopId.value = menuShopId.value === id ? null : id
 }
 
-watch([query, statusFilter, kindFilter], () => {
+watch([query, statusFilter, kindFilter, planFilter], () => {
   page.value = 1
   closeMenu()
 })
@@ -576,9 +636,9 @@ const assignLogo = async (payload: { logoFile: File | null; logoObjectKey: strin
       Boolean(payload.logoFile),
     )
     const choice = await askAdmin({
-      title: 'Stamp this logo?',
+      title: 'Change these logos?',
       message: stampLogoConfirmCopy(queue.length, overwrite),
-      confirmLabel: 'Stamp logo',
+      confirmLabel: 'Use logo',
       variant: overwrite > 0 ? 'warning' : 'default',
     })
     if (!choice.confirmed) return
@@ -587,10 +647,10 @@ const assignLogo = async (payload: { logoFile: File | null; logoObjectKey: strin
     const done = await updateShopLogos(queue, payload)
     const copy = stampLogoDoneCopy(done.length)
     stampNotice.value = copy
-    toast.success('Logo stamped', copy)
+    toast.success('Logo saved', copy)
     closeLogoPicker()
   } catch (err) {
-    toast.error('Could not stamp this logo', err, 'Could not stamp this logo.')
+    toast.error('Could not save this logo', err, 'Could not save this logo.')
   }
 }
 
@@ -598,11 +658,41 @@ watch(pageTick, (state) => {
   if (pageTickEl.value) pageTickEl.value.indeterminate = state === 'some'
 })
 
-const tickLabel = (name: string) => (logoShop.value ? `Also stamp onto ${name}` : `Tick ${name}`)
+const tickLabel = (name: string) => (logoShop.value ? `Also use on ${name}` : `Select ${name}`)
 
 const toggleBulk = () => {
   bulkMode.value = !bulkMode.value
   if (!bulkMode.value) selectedIds.value = new Set()
+}
+
+const bulkPublish = async () => {
+  const targets = publishTargets.value
+  if (targets.length === 0) {
+    const copy = bulkPublishNothingCopy()
+    stampNotice.value = copy
+    toast.success('Nothing to publish', copy)
+    return
+  }
+  const choice = await askAdmin({
+    title: bulkPublishConfirmTitle(targets.length),
+    message: bulkPublishConfirmMessage(targets.length, selectedShops.value.length - targets.length),
+    confirmLabel: 'Publish',
+    variant: 'default',
+  })
+  if (!choice.confirmed) return
+  try {
+    const done = await moderateMany(targets, 'approved')
+    const copy = bulkPublishDoneCopy(done.length)
+    stampNotice.value = copy
+    toast.success('Published', copy)
+    selectedIds.value = new Set()
+  } catch (err) {
+    // Cafes that did save are already updated; drop them from the ticks.
+    const next = new Set(selectedIds.value)
+    for (const shop of shops.value) if (shop.status === 'approved') next.delete(shop.id)
+    selectedIds.value = next
+    toast.error('Could not publish these cafes', err, adminActionErrorMessage(err, 'Could not publish these cafes.'))
+  }
 }
 
 const bulkSetKind = async (isChain: boolean) => {
@@ -617,7 +707,7 @@ const bulkSetKind = async (isChain: boolean) => {
   const choice = await askAdmin({
     title: bulkChainConfirmTitle(targets.length, isChain),
     message: bulkChainConfirmMessage(targets.length),
-    confirmLabel: isChain ? 'Mark as big chain' : 'Mark as local',
+    confirmLabel: isChain ? 'Mark as big chain (national)' : 'Mark as local',
     variant: 'default',
   })
   if (!choice.confirmed) return
@@ -703,11 +793,11 @@ const confirmPending = async () => {
 }
 
 onMounted(() => {
-  void load()
+  void load().then(loadPlans)
 })
 
 onIonViewWillEnter(() => {
-  if (status.value === 'ready') void load({ silent: true })
+  if (status.value === 'ready') void load({ silent: true }).then(loadPlans)
 })
 </script>
 

@@ -59,6 +59,29 @@
           </NuxtLink>
         </section>
 
+        <!-- [loyalty-wallet] Stamp cards block (Phase 3, customer wallet). Self-contained: markup here + the [loyalty-wallet] script lines. -->
+        <section v-if="signedIn" class="profile__block" aria-labelledby="stamp-cards-title">
+          <div class="profile__heading">
+            <h2 id="stamp-cards-title">Stamp cards</h2>
+            <span
+              v-if="walletStatus === 'ready'"
+              class="profile__stamp"
+              :class="{ 'is-off': walletCount === 0 }"
+              aria-hidden="true"
+            >
+              {{ walletCount }} active
+            </span>
+          </div>
+          <p class="profile__lede">
+            {{ walletLede }}
+          </p>
+          <NuxtLink class="profile__outline profile__wide" to="/app/wallet">
+            <WalletCards :size="16" :stroke-width="2.25" aria-hidden="true" />
+            Open wallet
+          </NuxtLink>
+        </section>
+        <!-- [/loyalty-wallet] -->
+
         <section class="profile__block" aria-labelledby="nearby-radius-title">
           <div class="profile__heading">
             <h2 id="nearby-radius-title">Near You radius</h2>
@@ -219,6 +242,7 @@
             </button>
           </div>
           <NuxtLink class="profile__policy" to="/privacy">Privacy policy</NuxtLink>
+          <NuxtLink class="profile__policy profile__policy--next" to="/terms">Terms of Service</NuxtLink>
         </section>
 
         <template v-if="signedIn">
@@ -232,6 +256,8 @@
               Owner desk
             </NuxtLink>
           </section>
+
+          <!-- [cafe-counter] Phase 4: renders only for counter owners/staff. --><CounterProfileBlock /><!-- [/cafe-counter] -->
 
           <section class="profile__block" aria-labelledby="owned-title">
             <h2 id="owned-title">Cafes you manage</h2>
@@ -321,6 +347,7 @@
 <script lang="ts" setup>
 import { onIonViewDidEnter, onIonViewWillEnter } from '@ionic/vue'
 import { Bell, LocateOff, Map as MapIcon, MapPinned, Plus } from 'lucide-vue-next'
+import { WalletCards } from 'lucide-vue-next' // [loyalty-wallet]
 import NearbyRadiusMap from '~/components/map/NearbyRadiusMap.client.vue'
 import type { ProfileRole, ShopRow } from '~/types/shop'
 import { displayNameFromAuthUser } from '~/utils/auth'
@@ -349,6 +376,20 @@ const {
 } = useShopOwnership()
 const { radiusKm: nearbyRadiusKm, setRadiusKm } = useNearbyRadius()
 const { unreadCount: unreadNotices } = useNotifications()
+// [loyalty-wallet] Stamp cards block: active card count, loaded once per account.
+const { activeCount: walletCount, status: walletStatus, ensureLoaded: ensureWalletLoaded } = useLoyaltyWallet()
+const walletLede = computed(() => {
+  if (walletStatus.value !== 'ready') return 'Cafe stamp cards you add from a cafe page. Show the QR at the counter to collect stamps.'
+  if (walletCount.value === 0) return 'No cards yet. Add one from a cafe page that has a stamp card.'
+  return `${walletCount.value} ${walletCount.value === 1 ? 'card' : 'cards'} collecting stamps. Show the QR at the counter.`
+})
+onIonViewWillEnter(() => {
+  void ensureWalletLoaded()
+})
+watch(() => Boolean(user.value), (on) => {
+  if (on) void ensureWalletLoaded()
+})
+// [/loyalty-wallet]
 const {
   open: previewOpen,
   cafes: previewCafes,
@@ -987,6 +1028,10 @@ const onWithdraw = async (claimId: string) => {
 
 .profile__policy:hover {
   text-decoration: underline;
+}
+
+.profile__policy--next {
+  margin-left: 18px;
 }
 
 .profile__error {

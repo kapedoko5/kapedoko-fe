@@ -40,7 +40,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Cafe counter: scan stamp card and voucher QR codes. -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <!-- Fallback map mode works without GPS hardware. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- Counter scanning is optional; the typed code works without a camera. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

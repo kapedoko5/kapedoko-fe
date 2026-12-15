@@ -48,9 +48,25 @@ export function featuredPhotoCountError(count: number, max = SHOP_GALLERY_MAX): 
   return null
 }
 
+/**
+ * Gallery save check with grandfathering: a cafe already over its cap (after a downgrade)
+ * may still remove, reorder and edit other fields. Only adding a new photo is blocked
+ * once the total would exceed the cap.
+ */
+export function galleryAddIssue(newFileCount: number, totalCount: number, max = SHOP_GALLERY_MAX): string | null {
+  if (totalCount < 0 || newFileCount < 0) return featuredPhotoCountError(-1, max)
+  if (newFileCount === 0) return null
+  return featuredPhotoCountError(totalCount, max)
+}
+
+/** Plan cap for gallery photos when the plan data has one, else the placement-based constant. */
+export function galleryCap(planLimit: number | null | undefined, fallback: number): number {
+  return typeof planLimit === 'number' && planLimit >= 0 ? planLimit : fallback
+}
+
 export function featuredPhotoLede(max = SHOP_GALLERY_MAX): string {
   if (max <= SHOP_GALLERY_FREE_MAX) {
-    return `Up to ${max} photos on a free listing. Visitors see these on the cafe page.`
+    return `Up to ${max} photos on the Starter plan. Visitors see these on the cafe page.`
   }
   return `Up to ${max} photos. Visitors see these on the cafe page.`
 }
@@ -98,11 +114,11 @@ export function ownerAdsEmptyCopy(): string {
 }
 
 export function ownerAdsNoCafesCopy(): string {
-  return 'A verified cafe has to land on this shelf before you can hang a poster.'
+  return 'You need a verified cafe before you can hang a poster.'
 }
 
 export function ownerAdsLockedCopy(): string {
-  return 'Ad Poster is off until a partnership turns it on for a cafe you manage.'
+  return 'Ad Poster comes with the Pro plan. None of your cafes are on it yet.'
 }
 
 export function ownerAdsLede(): string {

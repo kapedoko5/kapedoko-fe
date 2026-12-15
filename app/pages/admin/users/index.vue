@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Users"
-      lede="Change roles or suspend an account. You cannot suspend or demote yourself, or remove the last admin."
+      lede="Change roles or suspend accounts. You can’t change yourself or the last admin."
       :status="status"
       :error="error"
     >

@@ -7,15 +7,26 @@
       :error="pageError"
       :claim-count="waitingClaims.length"
     >
+      <PlanLocked
+        v-if="lockedNames.length > 0"
+        :compact="cafes.length > 0"
+        feature="Ad Poster"
+        :tier="unlock.label"
+        :cafe-names="cafes.length > 0 ? lockedNames : []"
+      />
       <div class="owner-ads">
-        <form class="owner-ads__form" @submit.prevent="onPost">
+        <form
+          v-if="cafes.length > 0 || approvedOwnedCafes(ownedShops).length === 0"
+          class="owner-ads__form"
+          @submit.prevent="onPost"
+        >
           <div class="owner-ads__intro">
             <h2>Hang a poster</h2>
             <p class="owner-ads__hint">
               Upload a plate, then pick the bags it hangs on.
             </p>
-            <p v-if="cafes.length === 0" class="owner-ads__hint">
-              {{ approvedOwnedCafes(ownedShops).length === 0 ? ownerAdsNoCafesCopy() : ownerAdsLockedCopy() }}
+            <p v-if="approvedOwnedCafes(ownedShops).length === 0" class="owner-ads__hint">
+              {{ ownerAdsNoCafesCopy() }}
             </p>
           </div>
 
@@ -105,10 +116,12 @@
 
         <section class="owner-ads__live" aria-labelledby="owner-ads-live">
           <h2 id="owner-ads-live">Live posters</h2>
-          <p v-if="cafes.length === 0" class="owner-empty">
-            {{ approvedOwnedCafes(ownedShops).length === 0 ? ownerAdsNoCafesCopy() : ownerAdsLockedCopy() }}
+          <p v-if="approvedOwnedCafes(ownedShops).length === 0" class="owner-empty">
+            {{ ownerAdsNoCafesCopy() }}
           </p>
-          <p v-else-if="posters.length === 0" class="owner-empty">{{ ownerAdsEmptyCopy() }}</p>
+          <p v-else-if="posters.length === 0" class="owner-empty">
+            {{ cafes.length === 0 ? 'No posters hanging.' : ownerAdsEmptyCopy() }}
+          </p>
           <ul v-else class="owner-ads__list">
             <li v-for="(row, index) in posters" :key="row.id" :style="{ '--enter': String(index) }">
               <article class="owner-ads__bag">
@@ -147,13 +160,14 @@
 <script lang="ts" setup>
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
+import { unlockingTier } from '~/utils/plan-ui'
 import type { ShopPosterRow } from '~/utils/owner-ads'
 import {
   approvedOwnedCafes,
   livePosterByShopId,
   ownerAdsEmptyCopy,
   ownerAdsLede,
-  ownerAdsLockedCopy,
   ownerAdsNoCafesCopy,
   ownerPosterCafeError,
   ownerPosterReplaceCopy,
@@ -188,6 +202,7 @@ const {
   publishPoster,
   endPoster,
   hasFeature,
+  planCatalog,
 } = desk
 
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -201,6 +216,10 @@ const oneId = ref('')
 const severalIds = ref<string[]>([])
 
 const cafes = computed(() => approvedOwnedCafes(ownedShops.value).filter((shop) => hasFeature(shop.id, 'ad_poster')))
+const lockedNames = computed(() =>
+  approvedOwnedCafes(ownedShops.value).filter((shop) => !hasFeature(shop.id, 'ad_poster')).map((shop) => shop.name),
+)
+const unlock = computed(() => unlockingTier('ad_poster', planCatalog.value?.tiers))
 const liveByShop = computed(() => livePosterByShopId(posters.value))
 const liveShopIds = computed(() => new Set(liveByShop.value.keys()))
 const selectedIds = computed(() => ownerPosterShopIds({

@@ -8,6 +8,11 @@ import {
   cafeDeskConfirmMessage,
   cafeDeskConfirmTitle,
   cafeDeskDoneCopy,
+  bulkPublishConfirmMessage,
+  bulkPublishConfirmTitle,
+  bulkPublishDoneCopy,
+  bulkPublishLabel,
+  bulkPublishTargets,
   deleteCafeAction,
   deleteCafeBusyLabel,
   deleteCafeDoneCopy,
@@ -102,6 +107,22 @@ describe('admin cafe validation', () => {
     expect(cafeDeskConfirmMessage('unpublish')).toMatch(/leaves Home and Map/)
     expect(cafeDeskConfirmAction('reject')).toBe('Reject cafe')
     expect(cafeDeskDoneCopy('approve', 'Yardstick Coffee')).toBe('Yardstick Coffee is on Home and Map.')
+  })
+
+  test('bulk publish only targets hidden cafes', () => {
+    const rows = [
+      { id: 'a', status: 'hidden' as const },
+      { id: 'b', status: 'approved' as const },
+      { id: 'c', status: 'pending' as const },
+      { id: 'd', status: 'hidden' as const },
+    ]
+    expect(bulkPublishTargets(rows).map((row) => row.id)).toEqual(['a', 'd'])
+    expect(bulkPublishLabel(0)).toBe('Publish selected')
+    expect(bulkPublishLabel(2)).toBe('Publish 2 selected')
+    expect(bulkPublishConfirmTitle(1)).toBe('Publish 1 cafe?')
+    expect(bulkPublishConfirmMessage(2, 0)).toBe('They go live on Home and Map.')
+    expect(bulkPublishConfirmMessage(1, 2)).toMatch(/2 cafes are not hidden/)
+    expect(bulkPublishDoneCopy(3)).toBe('3 cafes are on Home and Map.')
   })
 
   test('warns that deleting a cafe cannot be undone', () => {

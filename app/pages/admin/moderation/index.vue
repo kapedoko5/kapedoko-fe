@@ -1,12 +1,12 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Moderation"
-      lede="Open reports stay here until you hide a review or photo, restore it, or dismiss an ownership flag."
+      title="Reports"
+      lede="Hide, restore, or dismiss what people reported."
       :status="status"
       :error="error"
     >
-      <p v-if="openReports.length === 0" class="admin-empty">No open reports.</p>
+      <p v-if="openReports.length === 0" class="admin-empty">No open reports. You’re all caught up.</p>
       <div v-else class="report-list">
         <article v-for="report in openReports" :key="report.id" class="admin-card report-card">
           <header class="report-head">

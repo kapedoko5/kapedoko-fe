@@ -26,16 +26,16 @@ describe('admin cafe type copy', () => {
     expect(cafeKindChoice(false)).toBe('local')
     expect(cafeKindChoice(true)).toBe('chain')
     expect(cafeTypeOptionLabel('local')).toBe('Local cafe (default)')
-    expect(cafeTypeOptionLabel('chain')).toBe('Big chain')
+    expect(cafeTypeOptionLabel('chain')).toBe('Big chain (national)')
     expect(cafeTypeLede()).toBe('Local cafes get a green map pin.')
     expect(cafeTypeStamp(null)).toBe('Local')
-    expect(cafeTypeStamp(true)).toBe('Chain')
+    expect(cafeTypeStamp(true)).toBe('Big chain (national)')
   })
 
   test('labels and success copy', () => {
-    expect(markChainLabel()).toBe('Mark as big chain')
+    expect(markChainLabel()).toBe('Mark as big chain (national)')
     expect(markLocalLabel()).toBe('Mark as local')
-    expect(shopChainDoneTitle(true)).toBe('Marked as big chain')
+    expect(shopChainDoneTitle(true)).toBe('Marked as big chain (national)')
     expect(shopChainDoneTitle(false)).toBe('Marked as local')
     expect(shopChainDoneCopy('Tasa & Tala', false)).toBe('Tasa & Tala now shows a local pin on Map.')
     expect(shopChainDoneCopy('Starbucks Marikina', true)).toBe('Starbucks Marikina now shows a big chain pin on Map.')
@@ -61,7 +61,7 @@ describe('cafe desk type actions', () => {
   })
 
   test('labels flips and keeps them out of the danger tone', () => {
-    expect(cafeDeskActionLabel('mark-chain')).toBe('Mark as big chain')
+    expect(cafeDeskActionLabel('mark-chain')).toBe('Mark as big chain (national)')
     expect(cafeDeskActionLabel('mark-local')).toBe('Mark as local')
     expect(cafeDeskActionTone('mark-chain')).toBe('default')
     expect(cafeDeskActionTone('mark-local')).toBe('default')
@@ -80,8 +80,8 @@ describe('bulk cafe type helpers', () => {
   test('copy states the count and resulting kind', () => {
     expect(bulkSelectAllLabel(87)).toBe('Select all 87 cafes')
     expect(bulkSelectAllLabel(1)).toBe('Select all 1 cafe')
-    expect(bulkTickedCountLabel(0)).toBe('No cafes ticked')
-    expect(bulkChainConfirmTitle(87, true)).toBe('Mark 87 cafes as big chain?')
+    expect(bulkTickedCountLabel(0)).toBe('No cafes selected')
+    expect(bulkChainConfirmTitle(87, true)).toBe('Mark 87 cafes as big chain (national)?')
     expect(bulkChainConfirmTitle(1, false)).toBe('Mark 1 cafe as local?')
     expect(bulkChainConfirmMessage(87)).toBe('Their map pins change right away.')
     expect(bulkChainDoneCopy(3, false)).toBe('3 cafes now show local pins on Map.')

@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Vibe tags"
-      lede="Name a stamp, pick an icon and a color. Owners and admins can ink up to five on a cafe. Live stamps print on cafe cards and cafe detail — they are not a filter."
+      lede="Stamps that print on cafe cards, up to five per cafe. Not a filter."
       :status="status"
       :error="error"
     >

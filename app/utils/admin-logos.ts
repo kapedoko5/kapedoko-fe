@@ -97,13 +97,13 @@ export function logoOverwriteCount(
 }
 
 export function stampLogoCopy(count: number): string {
-  return count === 1 ? 'Stamp onto 1 cafe' : `Stamp onto ${count} cafes`
+  return count === 1 ? 'Use on 1 cafe' : `Use on ${count} cafes`
 }
 
 export function stampLogoConfirmCopy(count: number, overwriteCount: number): string {
   const base = count === 1
-    ? 'Stamp this mark onto 1 cafe?'
-    : `Stamp this mark onto ${count} cafes?`
+    ? 'Use this logo on 1 cafe?'
+    : `Use this logo on ${count} cafes?`
   if (overwriteCount < 1) return base
   const extra = overwriteCount === 1
     ? '1 already has a different logo.'
@@ -112,13 +112,13 @@ export function stampLogoConfirmCopy(count: number, overwriteCount: number): str
 }
 
 export function stampLogoProgressCopy(done: number, total: number): string {
-  return `Stamping ${done} of ${total}…`
+  return `Saving ${done} of ${total}…`
 }
 
 export function stampLogoDoneCopy(count: number): string {
   return count === 1
-    ? '1 cafe now wears this mark.'
-    : `${count} cafes now wear this mark.`
+    ? '1 cafe now uses this logo.'
+    : `${count} cafes now use this logo.`
 }
 
 export function uniqueLogoSourceLabel(source: CafeLogoSource & { cafeCount?: number }): string {

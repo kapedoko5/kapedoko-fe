@@ -3,7 +3,7 @@
     <AdminShell
       layout="cafe"
       :title="shop?.name || 'Edit cafe'"
-      lede="Changes go live for approved cafes. Hidden cafes stay off Home and Map until you publish them."
+      lede="Saves go live on approved cafes. Hidden cafes stay off Home and Map."
       :status="pageStatus"
       :error="pageError"
     >
@@ -75,6 +75,7 @@
           @transferred="onOwnerTransferred"
           @claim-removed="onClaimRemoved"
         />
+        <AdminCafePlanCard :key="`plan-${shop.id}`" :shop-id="shop.id" />
         <section class="cafe-type" aria-labelledby="cafe-type-title">
           <div class="cafe-type__mast">
             <h3 id="cafe-type-title">Cafe type</h3>
@@ -160,6 +161,7 @@
 <script lang="ts" setup>
 import { useIonRouter } from '@ionic/vue'
 import AdminCafeForm from '~/components/admin/AdminCafeForm.vue'
+import AdminCafePlanCard from '~/components/admin/AdminCafePlanCard.vue'
 import AdminConfirmDialog from '~/components/admin/AdminConfirmDialog.vue'
 import AdminShell from '~/components/admin/AdminShell.vue'
 import CafeOwnerCard from '~/components/cafe/CafeOwnerCard.vue'

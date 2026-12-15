@@ -1,0 +1,173 @@
+-- =========================================================
+-- KapéDoko — Stamp cards and counter staff checks (manual)
+-- =========================================================
+-- Apply, in order: 20261212_loyalty_cards.sql,
+-- 20261212_loyalty_notifications.sql, 20261212_shop_staff.sql,
+-- 20261213_loyalty_rpcs.sql, 20261213_loyalty_rpcs_admin.sql.
+-- Then run the statements below in the SQL editor with an anon
+-- key and with user JWTs for: an owner (O, verified claim on
+-- cafes A and B), a staff member (S), two customers (C1, C2),
+-- an unrelated owner (X, cafe Z), and an admin. Expected
+-- outcomes are in comments.
+-- =========================================================
+
+-- --- Public read ---
+-- As anon:
+-- select id, name, max_stamps_per_visit from public.loyalty_cards;  -- live cards only
+-- select * from public.loyalty_cards;        -- Expected: permission denied (created_by / updated_by not granted)
+-- select created_by, updated_by from public.loyalty_cards;  -- Expected: permission denied (also as any user, admin included)
+-- select * from public.loyalty_card_shops;   -- approved cafes on live cards
+-- select * from public.loyalty_rewards;      -- rewards of live cards
+-- select * from public.loyalty_enrollments;  -- Expected: permission denied
+-- select public.list_my_wallet();            -- Expected: permission denied for function
+
+-- --- Owner builds a card ---
+-- As O (milestones at 5 and 8 of 10, every approved cafe O owns):
+-- select public.save_owner_loyalty_card(
+--   jsonb_build_object('name', 'Kape Card', 'total_stamps', 10, 'reward_mode', 'milestones',
+--     'max_stamps_per_visit', 3, 'starts_at', now(), 'ends_at', now() + interval '30 days'),
+--   '[{"at_stamp":5,"title":"Free pastry"},{"at_stamp":8,"title":"Free coffee"}]',
+--   null, true);
+-- Expected: card on A and B only (not hidden cafes, not Z).
+--
+-- Cafe O does not own:
+-- select public.save_owner_loyalty_card(<card json>, <rewards>, array['<Z>']::uuid[], false);
+-- Expected: You can only add approved cafes you manage.
+--
+-- Image from another account's folder:
+-- ... 'background_key', 'stamp-cards/<someone else>/x.jpg' ...
+-- Expected: Card image key is invalid.
+--
+-- Completion card with a reward not on the last stamp:
+-- Expected: A reward-when-full card has exactly one reward, on stamp 10.
+
+-- --- Staff invites ---
+-- As O: select public.create_staff_invite(array['<A>','<B>']::uuid[]);  -- keep ->> 'token'
+-- As O: select public.accept_staff_invite('<token>');
+-- Expected: You made this invite...
+-- As admin: select public.accept_staff_invite('<token>');
+-- Expected: Admins cannot join a cafe counter...
+-- As S: select public.accept_staff_invite('<token>');                   -- joins A and B
+-- As S again (or anyone): Expected: expired or was already used.
+-- As S: select * from public.shop_staff_invites;                        -- 0 rows
+-- As O: select token_hash from public.shop_staff_invites;               -- permission denied (column)
+-- As S: select * from public.list_my_counter_shops();                  -- A and B, role staff
+-- As S: select public.is_shop_staff('<Z>');                            -- false
+--
+-- Ownership change: set O's claim on A to anything but 'verified'
+-- (as table owner). As S: select public.is_shop_staff('<A>');      -- false
+
+-- --- Customer privacy ---
+-- As C1: select public.join_loyalty_card('<card>');   -- twice: second has already_joined = true
+-- As C2: select * from public.loyalty_enrollments;    -- 0 rows (none of C1's)
+-- As C2: select * from public.loyalty_vouchers;       -- 0 rows
+-- As S:  select * from public.loyalty_enrollments;    -- 0 rows (staff use RPCs only)
+-- As O:  select * from public.loyalty_stamp_events;   -- ledger rows of O's cards
+--
+-- Former owner: move O's verified claim on every cafe of a card O
+-- created to someone else (as table owner). As O:
+--   select * from public.loyalty_stamp_events;       -- 0 rows for that card
+--   select public.list_my_loyalty_cards();          -- card no longer listed (no stats)
+--   select * from public.loyalty_cards where id = '<card>';  -- only if live (public read)
+-- A card O created with no cafes at all (a draft) stays visible to O.
+
+-- --- Counter: only staff of a cafe on the card ---
+-- As X: select public.add_loyalty_stamps('<C1 short code>', '<A>', 1, gen_random_uuid());
+-- Expected: You are not on the counter for this cafe.
+-- As X: select public.lookup_loyalty_qr('<C1 short code>', '<Z>');
+-- As X: select public.lookup_loyalty_qr('<C1 voucher code>', '<Z>');
+-- As X: select public.lookup_loyalty_qr('KD-ZZZZZZZZ', '<Z>');
+-- Expected, all three identical: {"ok": false, "kind": "unknown", "reason": "not_found"}
+-- (no card_name, no voucher_id: another cafe's code looks like no code).
+-- As X: select public.redeem_loyalty_voucher('<C1 voucher code>', '<Z>');
+-- As X: select public.redeem_loyalty_voucher('KD-ZZZZZZZZ', '<Z>');
+-- Expected, both identical: {"ok": false, "reason": "not_found"}
+-- As X: select public.add_loyalty_stamps('<C1 short code>', '<Z>', 1, gen_random_uuid());
+-- Expected: {"ok": false, "kind": "unknown", "reason": "not_found"}, no stamp added.
+-- As C2: select public.redeem_loyalty_voucher('<any voucher code>', '<A>');
+-- Expected: You are not on the counter for this cafe.
+-- As S: select public.lookup_loyalty_qr('kd 7q4m 2xhb', '<A>');   -- any case, spaces, no dash
+-- Expected: customer_name like "Juan D." (first name + last initial only).
+--
+-- Short codes: KD- + 8 characters from 23456789ABCDEFGHJKMNPQRSTUVWXYZ.
+-- select count(*) from public.loyalty_enrollments where short_code !~ '^KD-[2-9A-HJKMNP-Z]{8}$';  -- 0
+-- select count(*) from public.loyalty_vouchers where short_code !~ '^KD-[2-9A-HJKMNP-Z]{8}$';     -- 0
+-- Uniform characters (as table owner; each of the 31 counts ~2000):
+-- select ch, count(*) from (select regexp_split_to_table(substr(public.loyalty_new_short_code(), 4), '') ch
+--   from generate_series(1, 7750)) x group by ch order by 2;
+--
+-- Throttle: as X, run lookup_loyalty_qr('KD-ZZZZZZZ<n>', '<Z>') as 31 separate
+-- requests within one minute (each its own transaction, like the app).
+-- Expected: first 30 return not_found, then: Too many attempts, wait a minute.
+-- add_loyalty_stamps / redeem_loyalty_voucher with a typed code: same error.
+-- A scanned kd:card:<token> still works while throttled. Next minute: allowed again.
+-- As anyone: select * from public.loyalty_lookup_hits;  -- permission denied
+
+-- --- Stamping rules ---
+-- As S: add 4 when max_stamps_per_visit = 3          -- Add 1 to 3 stamps on this visit.
+-- As S: add 3 with key K, then add 3 with key K again
+-- Expected: second call returns replayed = true and stamps stay 3.
+-- Visit window (max_stamps_per_visit = 3, 30 rolling minutes per customer
+-- and card, across cycles, undone stamps not counted):
+--   add 3, then add 1 with a new key  -- This customer already got 3 stamps this visit.
+--   lookup_loyalty_qr                 -- ok false, reason visit_limit, max_now 0
+--   replay the first add (same key)   -- still replayed = true
+--   undo the 3, lookup                -- max_now 3 again
+--   add 2, lookup                     -- max_now 1; add 2 -> ... got 2 stamps this visit. Add up to 1 more.
+--   fill a repeatable card with the last stamp of a visit, then stamp the
+--   new cycle in the same 30 minutes  -- counted against the same visit
+-- As S: add 2                                         -- unlocked: [Free pastry at 5]
+-- As S: select public.undo_loyalty_stamps('<event_id>'); -- voucher voided, stamps back to 3
+-- As S: undo again                                    -- already undone
+-- As S (after 2 minutes) or as O on S's event        -- refused
+-- As S: stamp your own card                           -- You can't stamp your own card.
+-- Fill the card: status completed, a new active cycle (cycle + 1, 0 stamps)
+-- when the card is repeatable and still live.
+
+-- --- Lock rule ---
+-- As O after C1 joined:
+--   change total_stamps        -- Total stamps are locked once customers join this card.
+--   move a reward to stamp 6   -- Rewards are locked once customers join ...
+--   drop cafe B                -- Once customers join, you can add cafes but not remove them.
+--   rename card, edit reward wording, raise max_stamps_per_visit, extend ends_at -- allowed
+-- As admin: admin_save_loyalty_card(..., p_force => false) changing total -- locked
+--           admin_save_loyalty_card(..., p_force => true)                 -- allowed, audited
+
+-- --- Redeem once ---
+-- As S: select public.redeem_loyalty_voucher('kd:voucher:<token>', '<B>');   -- ok true
+-- (redeem takes the enrollment advisory lock before its UPDATE, the same
+-- lock undo_loyalty_stamps holds while checking for redeemed vouchers)
+-- As O: select public.redeem_loyalty_voucher('<same short code>', '<A>');     -- ok false, reason redeemed, redeemed_shop_name B
+-- Two sessions at once (two SQL editor tabs, both as staff):
+--   tab 1: begin; select public.redeem_loyalty_voucher('<code>', '<A>');  (do not commit yet)
+--   tab 2: select public.redeem_loyalty_voucher('<code>', '<A>');         (waits)
+--   tab 1: commit;
+-- Expected: tab 2 returns ok false, reason redeemed. Exactly one redeemed row.
+
+-- --- Owner staff list ---
+-- As O: select shop_name, display_name from public.list_shop_staff();
+-- Expected: display_name is first name + last initial ("Sam S."), never a full name.
+
+-- --- Ledger is append-only ---
+-- As table owner: update public.loyalty_stamp_events set delta = 5;
+-- Expected: The stamp ledger is append-only.
+-- As any user: insert into public.loyalty_stamp_events ...  -- permission denied
+
+-- --- Admin ---
+-- As admin: select public.admin_adjust_stamps('<enrollment>', 2, 'Counter was offline');
+-- As admin: select public.admin_void_voucher('<voucher>', 'Duplicate');
+-- As admin: select public.admin_mark_voucher_redeemed('<voucher>', '<A>');
+-- As admin: select public.admin_remove_shop_staff('<A>', '<S>');
+-- As admin: select public.admin_delete_loyalty_card('<card>');  -- returns customers / enrollments counts
+-- select action from public.admin_audit_log order by created_at desc limit 10;
+-- Expected: loyalty_enrollment.adjust, loyalty_voucher.void,
+-- loyalty_voucher.mark_redeemed, shop_staff.remove, loyalty_card.delete.
+-- As a non-admin, every admin_* call: Admin only.
+
+-- --- Notifications ---
+-- As C1 after stamping and redeeming:
+-- select type, category, link from public.notifications order by created_at;
+-- Expected: loyalty.stamped (one per 10 minutes per card), loyalty.reward_unlocked,
+-- loyalty.voucher_redeemed; category loyalty; link /app/wallet.
+-- select public.set_notification_preference('loyalty', true);
+-- Then stamp again: no new loyalty rows, and stamping still succeeds.

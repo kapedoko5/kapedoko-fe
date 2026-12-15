@@ -1,4 +1,4 @@
-export type NotificationCategory = 'submissions' | 'claims' | 'owner' | 'moderation' | 'staff'
+export type NotificationCategory = 'submissions' | 'claims' | 'owner' | 'moderation' | 'staff' | 'loyalty'
 
 /** One row of `public.notifications`, as `list_my_notifications` returns it. */
 export type AppNotification = {

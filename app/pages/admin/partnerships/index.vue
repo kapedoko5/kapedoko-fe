@@ -1,11 +1,16 @@
 <template>
   <IonPage>
     <AdminShell
-      title="Partnerships"
-      lede="Choose a cafe to set extras for that partner or sponsored window. Ending a window returns the standard pin."
+      title="Pins & add-ons"
+      lede="Pick a cafe to set its pin and extras for a set time."
       :status="status"
       :error="error"
     >
+      <p class="admin-meta pins-note">
+        Pro and Chain plans give their cafes the Pro pin and plan features automatically, from
+        <NuxtLink to="/admin/plans">Plans</NuxtLink>. This page only manages Partner and Sponsored
+        placements that an admin grants on top; their features add to the plan's.
+      </p>
       <form ref="formRef" class="admin-panel admin-form" @submit.prevent="onCreate">
         <p v-if="editingId" class="admin-meta admin-span">
           Editing the {{ editingLife }} window for {{ selectedName }}.
@@ -53,7 +58,7 @@
           <p v-if="formError" class="admin-error">{{ formError }}</p>
           <button class="admin-btn" type="submit" :disabled="Boolean(savingId)" :aria-busy="savingId === draft.shopId || undefined">
             <AdminBusyLabel :busy="savingId === draft.shopId">
-              {{ savingId === draft.shopId ? 'Saving…' : 'Save partnership' }}
+              {{ savingId === draft.shopId ? 'Saving…' : 'Save placement' }}
             </AdminBusyLabel>
           </button>
           <button
@@ -408,6 +413,16 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.pins-note {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.pins-note a {
+  color: var(--kd-primary);
+  font-weight: 700;
+}
+
 .admin-features {
   display: flex;
   flex-wrap: wrap;

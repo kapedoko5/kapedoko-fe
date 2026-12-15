@@ -148,17 +148,17 @@ export function missingCafeThemeSqlCopy(message: string): string | null {
 }
 
 export function cafeThemeLede(): string {
-  return 'Ink the buttons, the words, and the stock. Preview the page, then stamp it on one cafe or several.'
+  return 'Pick button, text, and background colors. Preview, then apply to one cafe or several.'
 }
 
 export function ownerCafeThemeLede(): string {
-  return 'When Theme is on for a partnership, ink the cafe page. Preview it, then stamp one cafe or several.'
+  return 'Set your cafe page colors (Theme, Pro plan). Preview, then apply to one cafe or several.'
 }
 
 export function ownerCafeThemeNoCafesCopy(): string {
-  return 'Claim and verify a cafe before you ink its details page.'
+  return 'Claim and verify a cafe before you can theme its page.'
 }
 
 export function ownerCafeThemeLockedCopy(): string {
-  return 'Theme is off until a partnership turns it on for a cafe you manage.'
+  return 'Theme comes with the Pro plan. None of your cafes are on it yet.'
 }

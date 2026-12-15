@@ -12,8 +12,13 @@ export function useShopTrafficBenchmark() {
   const rows = ref<BenchmarkRow[]>([])
   const guard = createRequestGuard()
 
-  const load = async (shopId: string, days: number) => {
+  const load = async (shopId: string, days: number, basic = false) => {
     const isCurrent = guard.next()
+    // The benchmark is full-analytics only; skip the call for basic.
+    if (basic) {
+      rows.value = []
+      return
+    }
     const window = trafficRangeWindow(days)
     try {
       const { data, error } = await supabase.rpc('shop_traffic_benchmark', {

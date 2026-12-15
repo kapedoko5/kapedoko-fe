@@ -8,7 +8,7 @@
           </button>
           <div class="privacy__title">
             <h1>Privacy policy</h1>
-            <p class="privacy__date">19 November 2026</p>
+            <p class="privacy__date">15 December 2026</p>
           </div>
         </header>
 
@@ -101,9 +101,16 @@
           <p>
             A claim stores a short note about why the shop is yours, a contact email or phone
             number, the café, and your account. An admin uses that to decide the claim. Verification
-            lets you edit that café’s name, hours, contact, and logo. It leaves publishing, paid
-            placements, and other shops with the admins. Claim contact details stay off the public
-            café page.
+            lets you edit that café’s name, hours, contact, and logo. It leaves publishing, Partner
+            and Sponsored placements, and other shops with the admins. Claim contact details stay off
+            the public café page.
+          </p>
+
+          <h3>Stamp cards</h3>
+          <p>
+            If you join a café’s stamp card, we store your account, the card, your stamps and
+            rewards, and when and at which café each stamp or reward was given, including which
+            staff account gave it. What the café can see is under “What café owners see” below.
           </p>
 
           <h3>Reports</h3>
@@ -171,6 +178,36 @@
             events are kept for one year in our database, then we delete them, and they are not
             sold.
           </p>
+        </section>
+
+        <section aria-labelledby="privacy-owners-title">
+          <h2 id="privacy-owners-title">What café owners see</h2>
+          <p>
+            Verified café owners see numbers about the cafés they manage, not lists of the people
+            behind them. How much detail they see depends on the café’s plan.
+          </p>
+          <ul>
+            <li>
+              <strong>Listing traffic.</strong>
+              The anonymous counts and log described under Usage analytics, the number of saves,
+              and the comparison with a group of at least five cafés. These never include who
+              viewed, tapped, or saved.
+            </li>
+            <li>
+              <strong>Stamp card totals.</strong>
+              For each card: how many customers joined, how many stamps were given, and how many
+              rewards were unlocked and redeemed, and for a card shared across cafés, stamps and
+              redemptions per café. These are totals. Owners do not get a list of card holders or
+              their email addresses.
+            </li>
+            <li>
+              <strong>At the counter.</strong>
+              When you show your card code to the owner or a cashier, they see your review name
+              shortened to a first name and last initial (or “Customer” if you have not set one),
+              that card, your stamps, and rewards you can redeem. They do not see your email
+              address.
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="privacy-basis">

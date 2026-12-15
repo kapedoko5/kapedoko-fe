@@ -1,4 +1,11 @@
 import type { DayHours, MarkerTier, ProfileRole, ShopPlacementKind, ShopPlacementRow, ShopStatus, WeeklyHours } from './shop'
+import type {
+  LoyaltyCardPublicRow,
+  LoyaltyEnrollmentRow,
+  LoyaltyReward,
+  LoyaltyStampEventRow,
+  LoyaltyVoucherRow,
+} from './loyalty'
 
 export type AdminNavId =
   | 'dashboard'
@@ -7,10 +14,14 @@ export type AdminNavId =
   | 'verifications'
   | 'requests'
   | 'claims'
+  | 'owners'
+  | 'pioneers'
+  | 'plans'
   | 'partnerships'
   | 'ads'
   | 'events'
   | 'badges'
+  | 'stamp-cards'
   | 'vibe-tags'
   | 'price-marks'
   | 'theme'
@@ -231,6 +242,55 @@ export interface AdminCafeDraft {
   hours: WeeklyHours
   logoFile: File | null
   logoObjectKey: string | null
+}
+
+// --- Stamp cards (admin reads go through is_admin() RLS on the loyalty_* tables) ---
+
+/** Admin list status: `disabled` = switched off but never ended. */
+export type AdminLoyaltyStatus = 'live' | 'scheduled' | 'ended' | 'disabled'
+
+/** `loyalty_cards` row (granted columns: no created_by / updated_by) with its cafes and rewards. */
+export interface AdminLoyaltyCard extends LoyaltyCardPublicRow {
+  shop_ids: string[]
+  rewards: LoyaltyReward[]
+}
+
+/** Enrollment without its QR secret, plus the customer's display name. */
+export interface AdminLoyaltyEnrollment extends Omit<LoyaltyEnrollmentRow, 'qr_token'> {
+  customer_name: string
+}
+
+/** Voucher without its QR secret, plus who holds it. */
+export interface AdminLoyaltyVoucher extends Omit<LoyaltyVoucherRow, 'token'> {
+  customer_id: string
+  customer_name: string
+  cycle: number
+}
+
+export interface AdminLoyaltyStampEvent extends Omit<LoyaltyStampEventRow, 'idempotency_key'> {
+  customer_id: string
+  customer_name: string
+  cycle: number
+  staff_name: string | null
+}
+
+/** What a hard delete takes with it, counted before the confirm. */
+export interface AdminLoyaltyImpact {
+  customers: number
+  enrollments: number
+  openVouchers: number
+}
+
+/** `shop_staff` row with names resolved. */
+export interface AdminShopStaffRow {
+  shop_id: string
+  user_id: string
+  status: 'active' | 'removed'
+  created_at: string
+  removed_at: string | null
+  invited_by: string | null
+  display_name: string
+  invited_by_name: string | null
 }
 
 export type { DayHours, MarkerTier, ShopPlacementKind, ShopPlacementRow, ShopStatus, WeeklyHours }

@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Price marks"
-      lede="Set which typical menu prices print ₱, ₱₱, or ₱₱₱ on cafe cards and cafe pages. Budget-friendly stamps follow the ₱ cutoff."
+      lede="Set the menu price cutoffs for ₱, ₱₱, and ₱₱₱."
       :status="pageStatus"
       :error="pageError"
     >

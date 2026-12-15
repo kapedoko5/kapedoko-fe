@@ -133,11 +133,11 @@ describe('logo stamp ticks', () => {
   })
 
   test('names the stamp press and overwrite warning', () => {
-    expect(stampLogoCopy(1)).toBe('Stamp onto 1 cafe')
-    expect(stampLogoCopy(47)).toBe('Stamp onto 47 cafes')
-    expect(stampLogoConfirmCopy(47, 0)).toBe('Stamp this mark onto 47 cafes?')
-    expect(stampLogoConfirmCopy(47, 12)).toBe('Stamp this mark onto 47 cafes? 12 already have a different logo.')
-    expect(stampLogoDoneCopy(1)).toBe('1 cafe now wears this mark.')
-    expect(stampLogoDoneCopy(47)).toBe('47 cafes now wear this mark.')
+    expect(stampLogoCopy(1)).toBe('Use on 1 cafe')
+    expect(stampLogoCopy(47)).toBe('Use on 47 cafes')
+    expect(stampLogoConfirmCopy(47, 0)).toBe('Use this logo on 47 cafes?')
+    expect(stampLogoConfirmCopy(47, 12)).toBe('Use this logo on 47 cafes? 12 already have a different logo.')
+    expect(stampLogoDoneCopy(1)).toBe('1 cafe now uses this logo.')
+    expect(stampLogoDoneCopy(47)).toBe('47 cafes now use this logo.')
   })
 })

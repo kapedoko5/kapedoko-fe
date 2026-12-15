@@ -1,16 +1,37 @@
 import { isShopId } from './approved-shops'
 import { settlePortalIonPages } from './portal-nav'
 
+/** Every owner section, in menu order. OWNER_NAV_GROUPS adds the task headings. */
 export const OWNER_NAV = [
-  { id: 'desk', label: 'Desk', href: '/owner' },
-  { id: 'cafes', label: 'Cafes', href: '/owner/cafes' },
+  { id: 'desk', label: 'Overview', href: '/owner' },
   { id: 'analytics', label: 'Analytics', href: '/owner/analytics' },
-  { id: 'ads', label: 'Ad Poster', href: '/owner/ads' },
+  { id: 'cafes', label: 'Cafes', href: '/owner/cafes' },
   { id: 'theme', label: 'Theme', href: '/owner/theme' },
+  { id: 'ads', label: 'Ad Poster', href: '/owner/ads' },
   { id: 'claims', label: 'Claims', href: '/owner/claims' },
+  { id: 'stamp-cards', label: 'Stamp cards', href: '/owner/stamp-cards' },
+  { id: 'staff', label: 'Staff', href: '/owner/staff' },
+  { id: 'plan', label: 'Plan', href: '/owner/plan' },
 ] as const
 
 export type OwnerNavId = (typeof OWNER_NAV)[number]['id']
+export type OwnerNavItem = (typeof OWNER_NAV)[number]
+
+/** Menu headings. `label: ''` renders the group without a heading. */
+export const OWNER_NAV_GROUPS: ReadonlyArray<{ id: string, label: string, ids: readonly OwnerNavId[] }> = [
+  { id: 'home', label: '', ids: ['desk', 'analytics'] },
+  { id: 'cafes', label: 'Your cafes', ids: ['cafes', 'theme', 'ads', 'claims'] },
+  { id: 'loyalty', label: 'Loyalty', ids: ['stamp-cards', 'staff'] },
+  { id: 'account', label: 'Account', ids: ['plan'] },
+]
+
+export function ownerNavGroups(): Array<{ id: string, label: string, items: OwnerNavItem[] }> {
+  return OWNER_NAV_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    items: group.ids.map((id) => OWNER_NAV.find((item) => item.id === id)!),
+  }))
+}
 
 export type OwnerBackNav = {
   to: string
@@ -29,6 +50,9 @@ export function ownerNavIdFromPath(path: string): OwnerNavId {
   if (current.startsWith('/owner/analytics')) return 'analytics'
   if (current.startsWith('/owner/ads')) return 'ads'
   if (current.startsWith('/owner/theme')) return 'theme'
+  if (current.startsWith('/owner/stamp-cards')) return 'stamp-cards'
+  if (current.startsWith('/owner/staff')) return 'staff'
+  if (current === '/owner/plan' || current.startsWith('/owner/plan/')) return 'plan'
   if (current.startsWith('/owner/claims')) return 'claims'
   return 'desk'
 }
@@ -41,6 +65,12 @@ export function ownerBackNav(path: string): OwnerBackNav | null {
   }
   if (current.startsWith('/owner/analytics/') && current !== '/owner/analytics/') {
     return { to: '/owner/analytics', label: 'Analytics' }
+  }
+  if (current.startsWith('/owner/stamp-cards/')) {
+    return { to: '/owner/stamp-cards', label: 'Stamp cards' }
+  }
+  if (current.startsWith('/owner/plan/')) {
+    return { to: '/owner/plan', label: 'Plan' }
   }
   return null
 }

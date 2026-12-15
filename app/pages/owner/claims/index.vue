@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       title="Claims"
-      lede="Admin verifies a claim before you can edit hours, contact, or the logo."
+      lede="We check each claim before you can edit the cafe."
       :status="pageStatus"
       :error="error"
       :claim-count="waitingClaims.length"

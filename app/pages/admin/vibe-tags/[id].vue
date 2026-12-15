@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       :title="tag?.label || 'Edit vibe tag'"
-      lede="Look lives on the name — icon and color. Owners and admins stamp it on cafes from cafe edit."
+      lede="Change the icon and color. It’s added to cafes from cafe edit."
       :status="pageStatus"
       :error="pageError"
     >

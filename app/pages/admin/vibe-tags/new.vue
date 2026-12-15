@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Add vibe tag"
-      lede="Name it, pick an icon, and choose the stamp color. Owners can stamp it on cafes they manage."
+      lede="Name it, then pick an icon and color."
       :status="'ready'"
     >
       <AdminVibeTagForm

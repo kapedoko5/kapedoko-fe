@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       title="Cafes"
-      lede="Keep hours, contact, the logo, and featured photos current. Publish status stays with admin."
+      lede="Keep each cafe’s hours, contact, and photos current."
       :status="pageStatus"
       :error="error"
       :claim-count="waitingClaims.length"
@@ -19,6 +19,7 @@
         <p v-if="visible.length === 0" class="owner-empty">
           {{ ownedShops.length === 0 ? ownerCafesEmptyCopy() : 'No cafes match that search.' }}
         </p>
+        <NuxtLink v-if="ownedShops.length === 0" class="owner-btn owner-btn--ghost owner-cafes__next" to="/owner/claims">See claims</NuxtLink>
         <div v-else class="owner-cafes__labels">
           <OwnerCafeLabel
             v-for="(shop, index) in visible"
@@ -75,6 +76,10 @@ onMounted(() => {
   flex-direction: column;
   gap: 20px;
   width: 100%;
+}
+
+.owner-cafes__next {
+  align-self: flex-start;
 }
 
 .owner-cafes__labels {

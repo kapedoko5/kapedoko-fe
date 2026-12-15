@@ -8,10 +8,10 @@
         @click="navOpen = false"
       />
 
-      <aside class="admin-shell__nav" :aria-hidden="!desktop && !navOpen">
+      <aside :id="navId" class="admin-shell__nav" :aria-hidden="!desktop && !navOpen">
         <div class="admin-shell__brand">
           <img src="/assets/kapedoko-horizontal-text_dark.png" alt="kapé DOKO" width="132" height="28" />
-          <p>Admin</p>
+          <p>{{ navRole === 'auditor' ? 'Auditor' : 'Admin' }}</p>
           <button
             v-if="!desktop"
             type="button"
@@ -23,28 +23,39 @@
           </button>
         </div>
         <nav aria-label="Admin">
-          <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
-          <NuxtLink
-            v-for="item in items"
-            :key="item.id"
-            v-slot="{ href }"
-            :to="item.href"
-            custom
+          <div
+            v-for="group in groups"
+            :key="group.id"
+            class="admin-shell__group"
+            role="group"
+            :aria-labelledby="group.label ? `${navId}-${group.id}` : undefined"
           >
-            <a
-              :href="href"
-              class="admin-shell__link"
-              :class="{ 'is-active': active === item.id }"
-              :aria-current="active === item.id ? 'page' : undefined"
-              @click.prevent="go(item.href)"
+            <p v-if="group.label" :id="`${navId}-${group.id}`" class="admin-shell__group-label">{{ group.label }}</p>
+            <!-- custom: RouterLink must not push on its own; `go` owns the navigation. -->
+            <NuxtLink
+              v-for="item in group.items"
+              :key="item.id"
+              v-slot="{ href }"
+              :to="item.href"
+              custom
             >
-              <span class="admin-shell__link-mark" aria-hidden="true" />
-              {{ item.label }}
-              <span v-if="item.id === 'requests' && pendingCount > 0" class="admin-shell__badge">{{ pendingCount }}</span>
-              <span v-if="item.id === 'claims' && claimCount > 0" class="admin-shell__badge">{{ claimCount }}</span>
-              <span v-if="item.id === 'verifications' && proofCount > 0" class="admin-shell__badge">{{ proofCount }}</span>
-            </a>
-          </NuxtLink>
+              <a
+                :href="href"
+                class="admin-shell__link"
+                :class="{ 'is-active': active === item.id }"
+                :aria-current="active === item.id ? 'page' : undefined"
+                @click.prevent="go(item.href)"
+              >
+                <span class="admin-shell__link-mark" aria-hidden="true" />
+                {{ item.label }}
+                <span
+                  v-if="navCount(item.id) > 0"
+                  class="admin-shell__badge"
+                  :aria-label="`${navCount(item.id)} waiting`"
+                >{{ navCount(item.id) }}</span>
+              </a>
+            </NuxtLink>
+          </div>
         </nav>
         <button type="button" class="admin-shell__signout" :disabled="signingOut" @click="onSignOut">
           {{ signingOut ? 'Signing out…' : 'Sign out' }}
@@ -53,15 +64,17 @@
       </aside>
 
       <div class="admin-shell__main" :inert="navOpen && !desktop ? true : undefined">
+        <!-- Sticky bar keeps Menu + bell in reach while the page scrolls; lede and actions scroll away. -->
         <header class="admin-shell__top">
           <button
             type="button"
             class="admin-shell__menu"
             :aria-expanded="navOpen"
-            :aria-label="navOpen ? 'Close admin navigation' : 'Open admin navigation'"
+            :aria-controls="navId"
             @click="navOpen = !navOpen"
           >
-            Menu
+            <MenuIcon :size="18" :stroke-width="2.25" aria-hidden="true" />
+            <span>Menu</span>
           </button>
           <div class="admin-shell__heading" :class="{ 'has-back': Boolean(backNav) }">
             <AdminBackButton
@@ -71,13 +84,15 @@
               @navigate="go"
             />
             <h1>{{ title }}</h1>
-            <p v-if="lede">{{ lede }}</p>
           </div>
           <NotificationBell class="admin-shell__bell" :on-open="openNotifications" />
+        </header>
+        <div v-if="lede || $slots.actions" class="admin-shell__intro">
+          <p v-if="lede" class="admin-shell__lede">{{ lede }}</p>
           <div v-if="$slots.actions" class="admin-shell__actions">
             <slot name="actions" />
           </div>
-        </header>
+        </div>
         <div
           class="admin-shell__body"
           :aria-busy="!status || status === 'idle' || status === 'loading' ? 'true' : undefined"
@@ -102,13 +117,14 @@
 
 <script lang="ts" setup>
 import { IonContent, useIonRouter } from '@ionic/vue'
+import { Menu as MenuIcon } from 'lucide-vue-next'
 import AdminBackButton from '~/components/admin/AdminBackButton.vue'
 import AdminBusyLabel from '~/components/admin/AdminBusyLabel.vue'
 import AdminBusyOverlay from '~/components/admin/AdminBusyOverlay.vue'
 import AdminConfirmHost from '~/components/admin/AdminConfirmHost.vue'
 import AdminToastStack from '~/components/admin/AdminToastStack.vue'
 import NotificationBell from '~/components/notifications/NotificationBell.vue'
-import { adminBackNav, adminNavIdFromPath, staffNav } from '~/utils/admin-nav'
+import { adminBackNav, adminNavIdFromPath, staffNavGroups } from '~/utils/admin-nav'
 import { isForeignSurface, isSameAppPath, resolveAppPath } from '~/utils/app-tabs'
 import { PORTAL_PAGE_PATH_ATTR, portalNavGate, settlePortalIonPages } from '~/utils/portal-nav'
 import { EXPANDED_MIN_PX } from '~/utils/viewport-layout'
@@ -148,6 +164,7 @@ const shellEl = ref<HTMLElement | null>(null)
 const signingOut = ref(false)
 const { signOut } = useAuth()
 const feedbackOwnerId = useId()
+const navId = `admin-nav-${feedbackOwnerId}`
 const feedbackHostId = useState<string | null>('kd-admin-feedback-host', () => null)
 let feedbackReleased = false
 const claimFeedbackHost = () => {
@@ -163,7 +180,29 @@ const browserPath = () => (
 const livePath = (path = route.path) => resolveAppPath(path, browserPath()) || path
 const ownedPath = livePath()
 const pendingPath = useState<string | null>('kd-admin-nav-path', () => null)
-const items = computed(() => staffNav(props.navRole))
+const groups = computed(() => staffNavGroups(props.navRole))
+
+/*
+ * Queue badges read the admin data already cached by whichever page loaded it
+ * (useAdminData / useAmenityVerifications share these keys). No fetch happens here;
+ * a page that passes its own count wins.
+ */
+const cachedShops = useState<Array<{ status: string }>>('kd-admin-shops', () => [])
+const cachedClaims = useState<Array<{ status: string }>>('kd-admin-claims', () => [])
+const cachedReports = useState<Array<{ status: string }>>('kd-admin-reports', () => [])
+const cachedProofs = useState<Array<{ status: string }>>('kd-amenity-verifications', () => [])
+const countWhere = (rows: Array<{ status: string }>, status: string) =>
+  rows.filter((row) => row.status === status).length
+const navCount = (id: string): number => {
+  if (props.navRole === 'auditor') {
+    return id === 'verifications' ? props.proofCount || countWhere(cachedProofs.value, 'pending') : 0
+  }
+  if (id === 'requests') return props.pendingCount || countWhere(cachedShops.value, 'pending')
+  if (id === 'claims') return props.claimCount || countWhere(cachedClaims.value, 'pending')
+  if (id === 'verifications') return props.proofCount || countWhere(cachedProofs.value, 'pending')
+  if (id === 'moderation') return countWhere(cachedReports.value, 'open')
+  return 0
+}
 const active = computed(() => adminNavIdFromPath(pendingPath.value || route.path))
 const revealAppTabBar = useRevealAppTabBar()
 useAdminPageTabLock(shellEl)
@@ -381,6 +420,27 @@ watch(() => route.path, (routePath) => {
   scrollbar-color: color-mix(in srgb, var(--kd-ink) 28%, transparent) #faf8f5;
 }
 
+.admin-shell__group {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-shell__group + .admin-shell__group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--kd-ink) 12%, transparent);
+}
+
+.admin-shell__group-label {
+  margin: 0;
+  padding: 2px 16px 2px;
+  color: color-mix(in srgb, var(--kd-ink) 64%, #faf8f5);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
 .admin-shell__link,
 .admin-shell__back,
 .admin-shell__menu,
@@ -471,19 +531,60 @@ watch(() => route.path, (routePath) => {
   overscroll-behavior: contain;
 }
 
+.admin-shell {
+  --admin-gutter: 16px;
+}
+
 .admin-shell__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 16px;
-  padding: max(16px, env(safe-area-inset-top)) 16px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-areas: "menu heading bell";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(var(--admin-gutter), env(safe-area-inset-right))
+    10px
+    max(var(--admin-gutter), env(safe-area-inset-left));
   border-bottom: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
   background: #faf8f5;
 }
 
 .admin-shell__heading {
-  flex: 1;
+  grid-area: heading;
   min-width: 0;
+}
+
+.admin-shell__heading h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.admin-shell__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding:
+    16px
+    max(var(--admin-gutter), env(safe-area-inset-right))
+    0
+    max(var(--admin-gutter), env(safe-area-inset-left));
+}
+
+.admin-shell__lede {
+  flex: 1 1 20rem;
+  min-width: 0;
+  max-width: 62ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--kd-ink) 72%, #faf8f5);
+  font-size: 0.7875rem;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .admin-shell__heading.has-back {
@@ -503,13 +604,12 @@ watch(() => route.path, (routePath) => {
 
 .admin-shell__heading h1 {
   margin: 0;
-  font-size: 1.325rem;
+  font-size: clamp(1.125rem, 0.95rem + 0.9vw, 1.325rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
 
-.admin-shell__heading p,
 .admin-shell__state {
   margin: 8px 0 0;
   color: color-mix(in srgb, var(--kd-ink) 72%, #faf8f5);
@@ -523,8 +623,12 @@ watch(() => route.path, (routePath) => {
 }
 
 .admin-shell__menu {
+  grid-area: menu;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 12px 0 10px;
   border: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
   border-radius: 16px;
   background: #faf8f5;
@@ -534,7 +638,12 @@ watch(() => route.path, (routePath) => {
   cursor: pointer;
 }
 
+.admin-shell__menu svg {
+  flex: none;
+}
+
 .admin-shell__bell {
+  grid-area: bell;
   flex: 0 0 44px;
 }
 
@@ -548,7 +657,11 @@ watch(() => route.path, (routePath) => {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 16px;
+  padding:
+    16px
+    max(var(--admin-gutter), env(safe-area-inset-right))
+    calc(32px + env(safe-area-inset-bottom))
+    max(var(--admin-gutter), env(safe-area-inset-left));
 }
 
 .admin-shell__body > .admin-shell__state {
@@ -709,6 +822,23 @@ watch(() => route.path, (routePath) => {
 .admin-shell :deep(.admin-rail__head h2) {
   margin: 0;
   font-size: 0.95rem;
+}
+
+.admin-shell :deep(.admin-rail__all) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0 -12px auto;
+  color: var(--kd-primary);
+  font-size: 0.7875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-shell :deep(.admin-rail__all:focus-visible) {
+  outline: 2px solid var(--kd-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
 .admin-shell :deep(.admin-rail__head p),
@@ -912,8 +1042,25 @@ watch(() => route.path, (routePath) => {
     display: none;
   }
 
+  .admin-shell {
+    --admin-gutter: 28px;
+  }
+
+  .admin-shell__top {
+    grid-template-areas: "heading bell";
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: 14px;
+  }
+
+  .admin-shell__intro {
+    max-width: 1280px;
+    padding-top: 24px;
+  }
+
   .admin-shell__body {
-    padding: 24px 28px 40px;
+    padding-top: 24px;
+    padding-bottom: 40px;
     max-width: 1280px;
   }
 }
@@ -966,22 +1113,46 @@ watch(() => route.path, (routePath) => {
   outline-offset: 2px;
 }
 
-.admin-shell--cafe .admin-shell__top {
-  padding: max(20px, env(safe-area-inset-top)) 20px 20px;
-  gap: 16px 20px;
+.admin-shell.admin-shell--cafe {
+  --admin-gutter: 20px;
 }
 
 .admin-shell--cafe .admin-shell__body {
-  padding: 20px 20px 36px;
+  padding-top: 20px;
 }
 
 @media (min-width: 840px) {
+  .admin-shell.admin-shell--cafe {
+    --admin-gutter: 32px;
+  }
+
   .admin-shell--cafe .admin-shell__top {
-    padding: max(24px, env(safe-area-inset-top)) 32px 20px;
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: 16px;
   }
 
   .admin-shell--cafe .admin-shell__body {
-    padding: 28px 32px 48px;
+    padding-top: 28px;
+    padding-bottom: 48px;
+  }
+}
+
+@media (max-width: 359px) {
+  .admin-shell {
+    --admin-gutter: 12px;
+  }
+
+  .admin-shell__menu span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .admin-shell__menu {
+    padding: 0 12px;
   }
 }
 

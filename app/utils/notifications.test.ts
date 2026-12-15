@@ -59,6 +59,13 @@ describe('notification visuals', () => {
     expect(notificationVisual(undefined, 'nope')).toEqual({ icon: 'bell', tone: 'ink' })
   })
 
+  test('stamp card events', () => {
+    expect(notificationVisual('loyalty.stamped', 'loyalty')).toEqual({ icon: 'badge-check', tone: 'orange' })
+    expect(notificationVisual('loyalty.reward_unlocked', 'loyalty')).toEqual({ icon: 'badge-check', tone: 'teal' })
+    expect(notificationVisual('loyalty.voucher_redeemed', 'loyalty')).toEqual({ icon: 'circle-check', tone: 'teal' })
+    expect(notificationCategoryLabel('loyalty')).toBe('Stamp cards')
+  })
+
   test('labels categories', () => {
     expect(notificationCategoryLabel('claims')).toBe('Ownership claims')
     expect(notificationCategoryLabel('mystery')).toBe('Updates')
@@ -127,6 +134,14 @@ describe('link safety', () => {
     ]) {
       expect(safeNotificationPath(bad)).toBeNull()
     }
+  })
+
+  test('stamp card links stay in the wallet', () => {
+    expect(safeNotificationPath('/app/wallet')).toBe('/app/wallet')
+    expect(safeNotificationPath('/app/wallet?card=abc')).toBe('/app/wallet?card=abc')
+    expect(safeNotificationPath('/app/wallet/../../login')).toBeNull()
+    expect(resolveNotificationLink(null, 'loyalty')).toBe('/app/wallet')
+    expect(resolveNotificationLink('https://evil.test/app/wallet', 'loyalty')).toBe('/app/wallet')
   })
 
   test('falls back per category', () => {
@@ -201,13 +216,14 @@ describe('row parsing', () => {
 
   test('preferences fill every category', () => {
     const prefs = normalizePreferences([{ category: 'claims', muted: true }, { category: 'bogus', muted: true }])
-    expect(prefs).toHaveLength(5)
+    expect(prefs).toHaveLength(6)
     expect(prefs.find((pref) => pref.category === 'claims')?.muted).toBe(true)
     expect(prefs.find((pref) => pref.category === 'staff')?.muted).toBe(false)
+    expect(normalizePreferences([{ category: 'loyalty', muted: true }]).find((pref) => pref.category === 'loyalty')?.muted).toBe(true)
   })
 
   test('settings hide staff and owner rows by role', () => {
-    expect(visibleNotificationCategories({ isStaff: false, isOwner: false })).toEqual(['submissions', 'claims', 'moderation'])
+    expect(visibleNotificationCategories({ isStaff: false, isOwner: false })).toEqual(['submissions', 'claims', 'moderation', 'loyalty'])
     expect(visibleNotificationCategories({ isStaff: true, isOwner: false })).toContain('staff')
     expect(visibleNotificationCategories({ isStaff: false, isOwner: true })).toContain('owner')
   })

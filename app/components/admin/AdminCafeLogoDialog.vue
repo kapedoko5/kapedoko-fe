@@ -155,8 +155,8 @@ const previewSrc = computed(() => {
 const usingAppLogo = computed(() => previewBroken.value || isKapedokoMark(previewSrc.value))
 const stampCopy = computed(() => stampLogoCopy(Math.max(1, props.selectedCount)))
 const currentCopy = computed(() => {
-  if (props.saving) return stampCopy.value.replace('Stamp onto', 'Stamping')
-  return 'Tick cafes in the list, then upload a mark or pick one already in use.'
+  if (props.saving) return stampCopy.value.replace('Use on', 'Saving to')
+  return 'Select cafes in the list, then upload a logo or pick one in use.'
 })
 
 const onEscape = (event: KeyboardEvent) => {

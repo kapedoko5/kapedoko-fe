@@ -66,9 +66,10 @@ export function useAdCampaignStats() {
   }
 
   /** Owners read only the featured rows of cafes they manage (RLS). */
-  const loadOwnerFeatured = async (shopIds: string[], days: number) => {
+  const loadOwnerFeatured = async (shopIds: string[], days: number, basic = false) => {
     const isCurrent = guard.next()
-    if (shopIds.length === 0) {
+    // Featured ad events are full-analytics only; basic shows no promotion data.
+    if (basic || shopIds.length === 0) {
       summary.value = null
       available.value = false
       return

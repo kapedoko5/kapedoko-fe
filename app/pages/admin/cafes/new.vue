@@ -2,7 +2,7 @@
   <IonPage>
     <AdminShell
       title="Add cafe"
-      lede="Saved unpublished. Publish it from the cafe page when the listing is ready."
+      lede="Saves unpublished. Publish it from the cafe page when ready."
       :status="'ready'"
     >
       <p v-if="formError" class="admin-error" role="alert">{{ formError }}</p>

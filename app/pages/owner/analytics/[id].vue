@@ -2,7 +2,7 @@
   <IonPage>
     <OwnerShell
       :title="cafeName || 'Cafe analytics'"
-      lede="How people find this café card and what they do on the page."
+      lede="How people find and use this cafe."
       :status="pageStatus"
       :error="pageError"
       :claim-count="waitingClaims.length"
@@ -28,6 +28,7 @@
         :events-error="eventsError"
         :ad-summary="adStats.summary.value"
         :benchmark="benchmark.rows.value"
+        :basic="basicOnly"
         :listing="listing"
         @range="onRange"
         @records="onRecords"
@@ -48,7 +49,7 @@ import { completenessInputFromShop, verifiedAmenityGroups } from '~/utils/listin
 import { selectedUserVibeTagIds } from '~/utils/admin-vibe-tags'
 import { ownerGalleryMax } from '~/utils/owner-ads'
 import { parseAnalyticsQuery } from '~/utils/traffic-analytics'
-import { ownerAnalyticsEmptyCopy, type ShopTrafficRecordsQuery, type TrafficRangeDays } from '~/utils/shop-traffic'
+import { analyticsLevel, ownerAnalyticsEmptyCopy, type ShopTrafficRecordsQuery, type TrafficRangeDays } from '~/utils/shop-traffic'
 
 definePageMeta({
   middleware: ['owner'],
@@ -108,8 +109,11 @@ function resolveShopId(): string {
 const shopId = computed(() => resolveShopId())
 const ownedNames = computed(() =>
   liveCafes.value
-    .filter((shop) => hasFeature(shop.id, 'analytics'))
+    .filter((shop) => analyticsLevel((feature) => hasFeature(shop.id, feature)) !== 'none')
     .map((shop) => ({ id: shop.id, name: shop.name })),
+)
+const basicOnly = computed(() =>
+  analyticsLevel((feature) => hasFeature(shopId.value, feature)) === 'basic',
 )
 const ownedCafe = computed(() => ownedNames.value.find((shop) => shop.id === shopId.value) || null)
 const cafeName = computed(() => ownedCafe.value?.name || '')
@@ -154,9 +158,10 @@ const reload = (days: TrafficRangeDays) => {
   }
   const cafe = ownedNames.value.find((shop) => shop.id === id)
   if (!cafe) return
-  void loadDaily(days, [cafe], cafe.id)
-  void adStats.loadOwnerFeatured([cafe.id], days)
-  void benchmark.load(cafe.id, days)
+  const basic = analyticsLevel((feature) => hasFeature(cafe.id, feature)) === 'basic'
+  void loadDaily(days, [cafe], cafe.id, basic)
+  void adStats.loadOwnerFeatured([cafe.id], days, basic)
+  void benchmark.load(cafe.id, days, basic)
 }
 
 const onRange = (days: TrafficRangeDays) => {
@@ -167,12 +172,12 @@ const onRange = (days: TrafficRangeDays) => {
 
 const onRecords = (payload: ShopTrafficRecordsQuery) => {
   records.value = payload
-  void loadEvents(payload)
+  void loadEvents({ ...payload, basic: basicOnly.value })
 }
 
 const onMore = () => {
   if (!records.value) return
-  void loadEvents({ ...records.value, append: true })
+  void loadEvents({ ...records.value, append: true, basic: basicOnly.value })
 }
 
 const boot = async () => {

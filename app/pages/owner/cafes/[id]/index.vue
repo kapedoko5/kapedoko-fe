@@ -2,11 +2,14 @@
   <IonPage>
     <OwnerShell
       :title="shop?.name || 'Edit listing'"
-      lede="Hours, contact, identity, logo, featured photos, and up to five vibe stamps. Verify WiFi, outlets, seating, and payment from Desk."
+      lede="Edit hours, contact, logo, photos, and vibe stamps."
       :status="shellStatus"
       :error="pageError"
       :claim-count="waitingClaims.length"
     >
+      <template v-if="shop && pageStatus === 'ready'" #actions>
+        <NuxtLink class="owner-btn owner-btn--ghost" :to="ownerCafeVerifyPath(shop.id)">Verify amenities</NuxtLink>
+      </template>
       <div v-if="shop && pageStatus === 'ready'" class="owner-edit">
         <p class="owner-edit__status" :class="`owner-edit__status--${shop.status}`">
           <span class="owner-edit__status-mark" aria-hidden="true">
@@ -25,7 +28,7 @@
         />
       </div>
       <div v-else-if="pageStatus === 'forbidden'" class="owner-edit__empty">
-        <p>This listing is not yours to edit yet. An admin has to verify the claim first.</p>
+        <p>You can edit this cafe once we approve your claim.</p>
         <NuxtLink class="owner-btn" to="/owner/claims">Open claims</NuxtLink>
       </div>
     </OwnerShell>
@@ -38,7 +41,7 @@ import OwnerCafeEditor from '~/components/owner-portal/OwnerCafeEditor.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
 import type { ShopRow } from '~/types/shop'
 import { isShopId, resolveLiveShopId } from '~/utils/approved-shops'
-import { settleOwnerIonPages } from '~/utils/owner-nav'
+import { ownerCafeVerifyPath, settleOwnerIonPages } from '~/utils/owner-nav'
 import { ownerGalleryMax } from '~/utils/owner-ads'
 import { ownerLiveStatusWord } from '~/utils/owner-portal'
 import { ownerNameReviewCopy, shopPendingName } from '~/utils/shop-name-review'
