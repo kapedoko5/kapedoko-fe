@@ -152,7 +152,7 @@ export function cafeThemeLede(): string {
 }
 
 export function ownerCafeThemeLede(): string {
-  return 'When Theme is on for a partnership, ink the cafe page. Preview it, then stamp one cafe or several.'
+  return 'Ink the cafe page on cafes with Theme (Pro plan). Preview it, then stamp one cafe or several.'
 }
 
 export function ownerCafeThemeNoCafesCopy(): string {
@@ -160,5 +160,5 @@ export function ownerCafeThemeNoCafesCopy(): string {
 }
 
 export function ownerCafeThemeLockedCopy(): string {
-  return 'Theme is off until a partnership turns it on for a cafe you manage.'
+  return 'Theme comes with the Pro plan. None of your cafes are on it yet.'
 }

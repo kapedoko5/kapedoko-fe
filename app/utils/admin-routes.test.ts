@@ -12,6 +12,9 @@ describe('admin routes', () => {
       '/admin/verifications',
       '/admin/requests',
       '/admin/claims',
+      '/admin/owners',
+      '/admin/pioneers',
+      '/admin/plans',
       '/admin/partnerships',
       '/admin/ads',
       '/admin/events',
@@ -35,6 +38,11 @@ describe('admin routes', () => {
     expect(adminNavIdFromPath('/admin/cafes/abc-123/audits')).toBe('audits')
     expect(adminNavIdFromPath('/admin/requests?id=1')).toBe('requests')
     expect(adminNavIdFromPath('/admin/claims')).toBe('claims')
+    expect(adminNavIdFromPath('/admin/owners')).toBe('owners')
+    expect(adminNavIdFromPath('/admin/owners?owner=abc')).toBe('owners')
+    expect(adminNavIdFromPath('/admin/pioneers')).toBe('pioneers')
+    expect(adminNavIdFromPath('/admin/plans')).toBe('plans')
+    expect(adminNavIdFromPath('/admin/partnerships')).toBe('partnerships')
     expect(adminNavIdFromPath('/admin/moderation')).toBe('moderation')
     expect(adminNavIdFromPath('/admin/users')).toBe('users')
     expect(adminNavIdFromPath('/admin/events')).toBe('events')
@@ -61,6 +69,13 @@ describe('admin routes', () => {
     expect(staffNav('auditor').map((item) => item.id)).not.toContain('analytics')
     expect(staffNav('auditor').map((item) => item.id)).not.toContain('stamp-cards')
     expect(staffNav('admin').map((item) => item.id)).toContain('stamp-cards')
+    expect(staffNav('admin').map((item) => item.id)).toEqual(expect.arrayContaining(['plans', 'owners', 'pioneers']))
+    expect(staffNav('auditor').map((item) => item.id)).not.toContain('plans')
+  })
+
+  test('partnerships is labelled Pins & add-ons and keeps its route', () => {
+    const item = ADMIN_NAV.find((entry) => entry.id === 'partnerships')
+    expect(item).toEqual({ id: 'partnerships', label: 'Pins & add-ons', href: '/admin/partnerships' })
   })
 
   test('nested cafe pages return to the cafes index', () => {
@@ -154,5 +169,8 @@ describe('admin routes', () => {
     expect(adminBackNav('/admin/price-marks')).toBeNull()
     expect(adminBackNav('/admin/theme')).toBeNull()
     expect(adminBackNav('/admin/verifications')).toBeNull()
+    expect(adminBackNav('/admin/plans')).toBeNull()
+    expect(adminBackNav('/admin/owners')).toBeNull()
+    expect(adminBackNav('/admin/pioneers')).toBeNull()
   })
 })

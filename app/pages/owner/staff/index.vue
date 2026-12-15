@@ -10,12 +10,25 @@
       <p v-if="cafes.length === 0" class="owner-empty">{{ ownerStampCardsNoCafesCopy() }}</p>
 
       <div v-else class="kd-loyalty-staff">
+        <PlanLocked
+          v-if="seatsLocked"
+          feature="Counter staff"
+          :tier="gates.seatTier.value"
+          title="Counter staff are not on your plan yet"
+        >
+          Cashier seats come with the {{ gates.seatTier.value }} plan. On your current plan you work the counter yourself.
+        </PlanLocked>
+
         <!-- Invite -->
-        <form class="kd-loyalty-staff__panel" aria-labelledby="kd-staff-invite" @submit.prevent="onCreate">
+        <form v-else class="kd-loyalty-staff__panel" aria-labelledby="kd-staff-invite" @submit.prevent="onCreate">
           <h2 id="kd-staff-invite">Invite someone</h2>
           <p class="kd-loyalty-staff__muted">
             Each link works once, for 7 days. Send it only to the person you are adding.
           </p>
+
+          <div v-if="seatMeters.length" class="kd-loyalty-staff__seats">
+            <PlanMeter v-for="item in seatMeters" :key="item.shopId" :meter="item.meter" />
+          </div>
 
           <p v-if="cafes.length === 1" class="kd-loyalty-staff__one">
             <span class="kd-loyalty-staff__label">Cafe</span>
@@ -27,17 +40,23 @@
               {{ allSelected ? 'Clear all' : 'Select all' }}
             </button>
             <label v-for="shop in cafes" :key="shop.id" class="kd-loyalty-staff__check">
-              <input v-model="inviteIds" type="checkbox" :value="shop.id" />
+              <input v-model="inviteIds" type="checkbox" :value="shop.id" :disabled="Boolean(seatBlock(shop.id))" />
               {{ shop.name }}
+              <span v-if="seatBlock(shop.id)" class="kd-loyalty-staff__muted">{{ seatBlock(shop.id) }}</span>
             </label>
           </fieldset>
 
+          <p v-if="noFreeSeat" id="kd-staff-seats-full" class="kd-loyalty-staff__muted">
+            Every cashier seat is in use. Remove a staff member or revoke an open invite to free one, or
+            <NuxtLink class="kd-loyalty-staff__plan-link" :to="OWNER_PLAN_PATH" @click="goPlan">see plans</NuxtLink>.
+          </p>
           <p v-if="inviteError" class="kd-loyalty-staff__error" role="alert">{{ inviteError }}</p>
 
           <button
             class="owner-btn kd-loyalty-staff__submit"
             type="submit"
-            :disabled="creating"
+            :aria-describedby="noFreeSeat ? 'kd-staff-seats-full' : undefined"
+            :disabled="creating || noFreeSeat"
             :aria-busy="creating || undefined"
           >
             <OwnerBusyLabel :busy="creating">
@@ -164,6 +183,9 @@ import { Capacitor } from '@capacitor/core'
 import { Check, Copy, Share2 } from 'lucide-vue-next'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
+import PlanMeter from '~/components/plan/PlanMeter.vue'
+import { cafesWithFreeSeat, OWNER_PLAN_PATH, seatBlockReason, seatMeter } from '~/utils/plan-ui'
 import type { ShopStaffRow, StaffInviteCreated, StaffInviteRow, StaffInviteState } from '~/types/loyalty'
 import { loyaltyCafeError } from '~/utils/loyalty-cards'
 import { approvedOwnedCafes } from '~/utils/owner-ads'
@@ -176,7 +198,7 @@ import {
   staffInviteStateLabel,
   staffInviteUrl,
 } from '~/utils/owner-loyalty'
-import { formatOwnerDate } from '~/utils/owner-nav'
+import { formatOwnerDate, settleOwnerIonPages } from '~/utils/owner-nav'
 
 definePageMeta({
   middleware: ['owner'],
@@ -191,6 +213,29 @@ const { ownedShops, waitingClaims, status, error: deskError, loadDesk } = desk
 const { invites, staff, staffStatus, loadStaffDesk, createInvite, revokeInvite, removeStaff } = loyalty
 
 const cafes = computed(() => approvedOwnedCafes(ownedShops.value))
+const gates = useOwnerPlanGates(cafes)
+const seatViews = gates.seatViews
+/** Starter everywhere: no seats to give out. */
+const seatsLocked = computed(() => seatViews.value.length > 0 && seatViews.value.every((view) => view.state.limit === 0))
+const freeSeatIds = computed(() => (gates.gated.value ? new Set(cafesWithFreeSeat(seatViews.value)) : null))
+const noFreeSeat = computed(() => Boolean(freeSeatIds.value && freeSeatIds.value.size === 0))
+const seatMeters = computed(() => seatViews.value.map((view) => ({
+  shopId: view.shopId,
+  meter: seatMeter(view, seatViews.value.length === 1 ? `Cashier seats on ${view.label}` : `${view.name} · ${view.label}`),
+})))
+const seatBlock = (shopId: string): string | null => {
+  const view = seatViews.value.find((item) => item.shopId === shopId)
+  return view ? seatBlockReason(view) : null
+}
+
+const goPlan = (event: MouseEvent) => {
+  if (event.defaultPrevented) return
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  void navigateTo(OWNER_PLAN_PATH).then(() => {
+    if (import.meta.client) requestAnimationFrame(settleOwnerIonPages)
+  })
+}
 const inviteIds = ref<string[]>([])
 const inviteError = ref('')
 const loadError = ref('')
@@ -210,7 +255,8 @@ const pageStatus = computed(() => {
 })
 const pageError = computed(() => loadError.value || deskError.value)
 
-const allSelected = computed(() => cafes.value.length > 0 && inviteIds.value.length === cafes.value.length)
+const selectableIds = computed(() => cafes.value.filter((shop) => !seatBlock(shop.id)).map((shop) => shop.id))
+const allSelected = computed(() => selectableIds.value.length > 0 && inviteIds.value.length === selectableIds.value.length)
 const selectedIds = computed(() => {
   if (cafes.value.length === 1) return [cafes.value[0]!.id]
   const owned = new Set(cafes.value.map((shop) => shop.id))
@@ -243,7 +289,7 @@ const inviteTone = (state: StaffInviteState) => {
 }
 
 const toggleAll = () => {
-  inviteIds.value = allSelected.value ? [] : cafes.value.map((shop) => shop.id)
+  inviteIds.value = allSelected.value ? [] : [...selectableIds.value]
 }
 
 const onCreate = async () => {
@@ -256,6 +302,7 @@ const onCreate = async () => {
   copied.value = false
   try {
     created.value = await createInvite(selectedIds.value)
+    void desk.reloadPlan()
     await nextTick()
     linkInput.value?.focus()
   } catch (err) {
@@ -306,6 +353,7 @@ const onRevoke = async (invite: StaffInviteRow) => {
   revokingId.value = invite.id
   try {
     await revokeInvite(invite.id)
+    void desk.reloadPlan()
     if (created.value?.id === invite.id) dismissLink()
     toast.success('Link revoked')
   } catch (err) {
@@ -327,6 +375,7 @@ const onRemove = async (row: ShopStaffRow) => {
   removingKey.value = key
   try {
     await removeStaff(row.shop_id, row.user_id)
+    void desk.reloadPlan()
     toast.success('Removed from the counter', `${row.display_name} no longer works the counter at ${row.shop_name}.`)
   } catch (err) {
     toast.error('Could not remove this person', err)
@@ -335,8 +384,11 @@ const onRemove = async (row: ShopStaffRow) => {
   }
 }
 
-watch(cafes, (next) => {
-  if (!inviteIds.value.length && next[0]) inviteIds.value = [next[0].id]
+watch([cafes, freeSeatIds], ([next, free]) => {
+  const open = free ? next.filter((shop) => free.has(shop.id)) : next
+  // Drop cafes that ran out of seats; default to the first cafe with a free seat.
+  if (free) inviteIds.value = inviteIds.value.filter((id) => free.has(id))
+  if (!inviteIds.value.length && open[0]) inviteIds.value = [open[0].id]
 }, { immediate: true })
 
 const boot = async () => {
@@ -439,6 +491,23 @@ onBeforeUnmount(() => {
 .kd-loyalty-staff__cafes legend {
   margin-bottom: 6px;
   padding: 0;
+}
+
+.kd-loyalty-staff__seats {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.kd-loyalty-staff__plan-link {
+  color: var(--kd-primary);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.kd-loyalty-staff__plan-link:focus-visible {
+  outline: 2px solid var(--kd-primary);
+  outline-offset: 2px;
 }
 
 .kd-loyalty-staff__all,

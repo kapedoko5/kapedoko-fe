@@ -428,7 +428,7 @@ const kindFilter = ref<'all' | 'local' | 'chain'>('all')
 const kindFilters = [
   { id: 'all' as const, label: 'All types' },
   { id: 'local' as const, label: 'Local' },
-  { id: 'chain' as const, label: 'Chains' },
+  { id: 'chain' as const, label: 'Big chains (national)' },
 ]
 
 const pending = computed(() => shops.value.filter((shop) => shop.status === 'pending'))
@@ -657,7 +657,7 @@ const bulkSetKind = async (isChain: boolean) => {
   const choice = await askAdmin({
     title: bulkChainConfirmTitle(targets.length, isChain),
     message: bulkChainConfirmMessage(targets.length),
-    confirmLabel: isChain ? 'Mark as big chain' : 'Mark as local',
+    confirmLabel: isChain ? 'Mark as big chain (national)' : 'Mark as local',
     variant: 'default',
   })
   if (!choice.confirmed) return

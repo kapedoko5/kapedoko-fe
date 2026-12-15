@@ -7,15 +7,23 @@
       :error="pageError"
       :claim-count="waitingClaims.length"
     >
-      <p v-if="cafes.length === 0" class="owner-empty">
-        {{
-          approvedOwnedCafes(ownedShops).length === 0
-            ? ownerCafeThemeNoCafesCopy()
-            : ownerCafeThemeLockedCopy()
-        }}
+      <p v-if="approvedOwnedCafes(ownedShops).length === 0" class="owner-empty">
+        {{ ownerCafeThemeNoCafesCopy() }}
       </p>
+      <PlanLocked
+        v-else-if="cafes.length === 0"
+        feature="Theme"
+        :tier="unlock.label"
+      />
+      <PlanLocked
+        v-if="cafes.length > 0 && lockedNames.length > 0"
+        compact
+        feature="Theme"
+        :tier="unlock.label"
+        :cafe-names="lockedNames"
+      />
       <CafeThemeForm
-        v-else
+        v-if="cafes.length > 0"
         kind="owner"
         :cafes="cafes"
         :saving="saving"
@@ -37,13 +45,14 @@
 import CafeThemeForm from '~/components/cafe/CafeThemeForm.vue'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
 import { adminActionErrorMessage } from '~/utils/admin-feedback'
 import {
   ownerCafeThemeLede,
-  ownerCafeThemeLockedCopy,
   ownerCafeThemeNoCafesCopy,
 } from '~/utils/cafe-theme'
 import { approvedOwnedCafes } from '~/utils/owner-ads'
+import { unlockingTier } from '~/utils/plan-ui'
 
 definePageMeta({
   middleware: ['owner'],
@@ -62,12 +71,17 @@ const {
   error,
   loadDesk,
   hasFeature,
+  planCatalog,
   applyOwnedShopTheme,
 } = desk
 
 const cafes = computed(() =>
   approvedOwnedCafes(ownedShops.value).filter((shop) => hasFeature(shop.id, 'theme')),
 )
+const lockedNames = computed(() =>
+  approvedOwnedCafes(ownedShops.value).filter((shop) => !hasFeature(shop.id, 'theme')).map((shop) => shop.name),
+)
+const unlock = computed(() => unlockingTier('theme', planCatalog.value?.tiers))
 const pageStatus = computed(() => {
   if (desk.access.value === 'forbidden') return 'forbidden' as const
   return status.value

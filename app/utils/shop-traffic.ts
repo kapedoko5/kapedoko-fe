@@ -528,7 +528,7 @@ export function ownerAnalyticsEmptyCopy(claimCount: number): string {
 }
 
 export function ownerAnalyticsLockedCopy(): string {
-  return 'Analytics is off until a partnership turns it on for a cafe you manage.'
+  return 'Basic analytics comes with every plan, and full analytics with Pro.'
 }
 
 export function promotionEmptyCopy(query?: string): string {

@@ -118,7 +118,7 @@ export function ownerAdsNoCafesCopy(): string {
 }
 
 export function ownerAdsLockedCopy(): string {
-  return 'Ad Poster is off until a partnership turns it on for a cafe you manage.'
+  return 'Ad Poster comes with the Pro plan. None of your cafes are on it yet.'
 }
 
 export function ownerAdsLede(): string {

@@ -25,6 +25,10 @@
         :cafes="cafes"
         :card="card"
         :saving="saving"
+        :branding-ids="gates.brandingIds.value"
+        :branding-tier="gates.brandingTier.value"
+        :shareable-ids="gates.shareableIds.value"
+        :multi-tier="gates.multiTier.value"
         submit-label="Save changes"
         @submit="onSubmit"
         @invalid="onInvalid"
@@ -75,6 +79,7 @@ function resolveCardId(): string {
 const cardId = computed(() => resolveCardId())
 const card = computed(() => (cardId.value ? cardById(cardId.value) : null))
 const cafes = computed(() => approvedOwnedCafes(ownedShops.value))
+const gates = useOwnerPlanGates(cafes)
 
 const readOnly = computed(() => Boolean(card.value && (!card.value.can_edit || card.value.state === 'ended')))
 const readOnlyCopy = computed(() => {

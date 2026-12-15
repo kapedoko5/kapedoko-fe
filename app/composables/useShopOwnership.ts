@@ -3,6 +3,7 @@ import type { MarkerTier, ShopAmenityVerificationRow, ShopClaimRow, ShopMarkerTi
 import { isPlacementActive } from '~/utils/marker-tier'
 import { featureOn, parsePlacementFeatures, type PlacementFeatures } from '~/utils/placement-features'
 import { parseOwnerPlan, parsePlanCatalog, type CafePlan, type OwnerPlan, type PlanCatalog } from '~/utils/plans'
+import { openRequestCreatedAt, parseOwnerSubscriptions, upgradeRequestErrorCopy, type OwnerSubscription } from '~/utils/plan-ui'
 import { adminLogoPayload } from '~/utils/admin-logos'
 import { authUserId } from '~/utils/auth'
 import { assignedVibeTagIdsForPrice, vibeIdsWithoutBudgetFriendly } from '~/utils/admin-vibe-tags'
@@ -60,6 +61,8 @@ export function useShopOwnership() {
   const featuresByShop = useState<Record<string, PlacementFeatures>>('kd-owner-placement-features', () => ({}))
   const ownerPlan = useState<OwnerPlan | null>('kd-owner-plan', () => null)
   const planCatalog = useState<PlanCatalog | null>('kd-plan-catalog', () => null)
+  const ownerSubscriptions = useState<OwnerSubscription[]>('kd-owner-subscriptions', () => [])
+  const openRequestAt = useState<string | null>('kd-owner-open-request-at', () => null)
   const claimShopNames = useState<Record<string, string>>('kd-claim-shop-names', () => ({}))
   const verifiedOwnerByShop = useState<Record<string, boolean>>('kd-shop-verified-owner', () => ({}))
   const shopOwnerByShop = useState<Record<string, ShopOwnerPublic>>('kd-shop-owner', () => ({}))
@@ -141,6 +144,8 @@ export function useShopOwnership() {
     ])
     // Plan data is additive: if the SQL is not live yet, keep placement-only behavior.
     ownerPlan.value = plan.error ? null : parseOwnerPlan(plan.data)
+    ownerSubscriptions.value = plan.error ? [] : parseOwnerSubscriptions(plan.data)
+    openRequestAt.value = plan.error ? null : openRequestCreatedAt(plan.data)
     planCatalog.value = catalog.error ? null : parsePlanCatalog(catalog.data)
   }
 
@@ -172,6 +177,8 @@ export function useShopOwnership() {
       claims.value = []
       ownedShops.value = []
       ownerPlan.value = null
+      ownerSubscriptions.value = []
+      openRequestAt.value = null
       claimShopNames.value = {}
       vibeTagNames.value = []
       shopVibeTags.value = []
@@ -473,8 +480,8 @@ export function useShopOwnership() {
       error.value = 'Choose at least one cafe.'
       throw new Error(error.value)
     }
-    if (shopIds.some((id) => !featuresByShop.value[id]?.theme)) {
-      error.value = 'Theme is off until a partnership turns it on for a cafe you manage.'
+    if (shopIds.some((id) => !hasFeature(id, 'theme'))) {
+      error.value = 'Theme comes with the Pro plan. Choose cafes on Pro, or see your plan to upgrade.'
       throw new Error(error.value)
     }
     saving.value = true
@@ -634,10 +641,10 @@ export function useShopOwnership() {
         p_message: message.trim() || null,
         p_shop_id: shopId ?? null,
       })
-      if (rpcError) throw new Error(rpcError.message || 'Could not send your upgrade request.')
+      if (rpcError) throw new Error(upgradeRequestErrorCopy(rpcError.message))
       await loadPlan()
     } catch (err) {
-      error.value = err instanceof Error ? err.message : 'Could not send your upgrade request.'
+      error.value = upgradeRequestErrorCopy(err instanceof Error ? err.message : null)
       throw new Error(error.value)
     } finally {
       saving.value = false
@@ -653,10 +660,14 @@ export function useShopOwnership() {
     hasFeature,
     ownerPlan,
     planCatalog,
+    ownerSubscriptions,
+    openRequestAt,
     planFor,
     limitFor,
     usageFor,
     requestUpgrade,
+    /** Re-read plan, limits and usage (after a write that changes usage). Never throws. */
+    reloadPlan: () => loadPlan().catch(() => {}),
     claimShopNames,
     posters,
     vibeTagNames,

@@ -33,6 +33,10 @@ describe('owner nav', () => {
       href: '/owner/stamp-cards',
     })
     expect(OWNER_NAV.find((item) => item.id === 'staff')?.href).toBe('/owner/staff')
+    expect(ownerNavIdFromPath('/owner/plan')).toBe('plan')
+    expect(ownerNavIdFromPath('/owner/plan/')).toBe('plan')
+    expect(ownerNavIdFromPath('/owner/planner')).toBe('desk')
+    expect(OWNER_NAV.find((item) => item.id === 'plan')).toEqual({ id: 'plan', label: 'Plan', href: '/owner/plan' })
   })
 
   test('sends nested cafe editors back to the cafe shelf', () => {
@@ -59,6 +63,7 @@ describe('owner nav', () => {
       label: 'Stamp cards',
     })
     expect(ownerBackNav('/owner/staff')).toBeNull()
+    expect(ownerBackNav('/owner/plan')).toBeNull()
   })
 
   test('knows desk versus login paths', () => {

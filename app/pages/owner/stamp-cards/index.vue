@@ -8,18 +8,56 @@
       :claim-count="waitingClaims.length"
     >
       <template v-if="cafes.length" #actions>
-        <NuxtLink class="owner-btn" to="/owner/stamp-cards/new" @click="goOwner($event, '/owner/stamp-cards/new')">
+        <NuxtLink
+          v-if="gates.canAddCard.value"
+          class="owner-btn"
+          to="/owner/stamp-cards/new"
+          @click="goOwner($event, '/owner/stamp-cards/new')"
+        >
           <Plus :size="16" :stroke-width="2.25" aria-hidden="true" />
           New stamp card
         </NuxtLink>
+        <button
+          v-else
+          type="button"
+          class="owner-btn"
+          disabled
+          aria-describedby="kd-loyalty-card-limit"
+        >
+          <Plus :size="16" :stroke-width="2.25" aria-hidden="true" />
+          New stamp card
+        </button>
       </template>
 
       <div class="kd-loyalty-list">
+        <div
+          v-if="cafes.length > 0 && cardBanner.length"
+          id="kd-loyalty-card-limit"
+          class="kd-loyalty-list__limit"
+          :class="{ 'is-full': !gates.canAddCard.value }"
+          role="status"
+        >
+          <p v-for="line in cardBanner" :key="line" class="kd-loyalty-list__limit-line">{{ line }}</p>
+          <PlanLocked
+            v-if="!gates.canAddCard.value"
+            compact
+            feature="Another stamp card"
+            tier="Pro"
+          >
+            {{ stampCardsFullCopy(gates.cardViews.value) }}
+          </PlanLocked>
+        </div>
+
         <p v-if="cafes.length === 0" class="owner-empty">{{ ownerStampCardsNoCafesCopy() }}</p>
 
         <div v-else-if="cards.length === 0" class="owner-empty owner-empty--actions">
           <span>{{ ownerStampCardsEmptyCopy() }}</span>
-          <NuxtLink class="owner-btn" to="/owner/stamp-cards/new" @click="goOwner($event, '/owner/stamp-cards/new')">
+          <NuxtLink
+            v-if="gates.canAddCard.value"
+            class="owner-btn"
+            to="/owner/stamp-cards/new"
+            @click="goOwner($event, '/owner/stamp-cards/new')"
+          >
             Make a stamp card
           </NuxtLink>
           <NuxtLink class="owner-btn owner-btn--ghost" to="/owner/staff" @click="goOwner($event, '/owner/staff')">
@@ -131,6 +169,7 @@ import { Plus } from 'lucide-vue-next'
 import LoyaltyCardFace from '~/components/loyalty/LoyaltyCardFace.vue'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
 import type { OwnerLoyaltyCard } from '~/types/loyalty'
 import { loyaltyCardWhen } from '~/utils/loyalty-cards'
 import { loyaltyCafeLine, type LoyaltyFaceView } from '~/utils/loyalty-face'
@@ -145,6 +184,7 @@ import {
   ownerStampCardsNoCafesCopy,
 } from '~/utils/owner-loyalty'
 import { settleOwnerIonPages } from '~/utils/owner-nav'
+import { stampCardBannerLines, stampCardsFullCopy } from '~/utils/plan-ui'
 
 definePageMeta({
   middleware: ['owner'],
@@ -161,6 +201,8 @@ const endingId = ref('')
 const loadError = ref('')
 
 const cafes = computed(() => approvedOwnedCafes(ownedShops.value))
+const gates = useOwnerPlanGates(cafes)
+const cardBanner = computed(() => stampCardBannerLines(gates.cardViews.value))
 
 const pageStatus = computed(() => {
   if (desk.access.value === 'forbidden') return 'forbidden' as const
@@ -206,6 +248,7 @@ const onEnd = async (card: OwnerLoyaltyCard) => {
   endingId.value = card.id
   try {
     await endCard(card.id)
+    void desk.reloadPlan()
     toast.success('Stamp card ended', `${card.name} no longer takes stamps.`)
   } catch (err) {
     toast.error('Could not end this stamp card', err)
@@ -240,6 +283,24 @@ onIonViewWillEnter(() => {
   flex-direction: column;
   gap: 16px;
   width: 100%;
+}
+
+.kd-loyalty-list__limit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--kd-ink) 22%, transparent);
+  border-radius: 16px;
+  background: #faf8f5;
+}
+
+.kd-loyalty-list__limit-line {
+  margin: 0;
+  font-size: 0.7875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 .kd-loyalty-list__items {

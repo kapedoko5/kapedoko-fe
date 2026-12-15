@@ -34,7 +34,15 @@
           :days="range"
         />
         <template v-else>
-          <p v-if="basic && tab === 'statistics'" :class="emptyClass">
+          <PlanLocked
+            v-if="basic && tab === 'statistics' && tone === 'owner'"
+            compact
+            feature="Full analytics"
+            tier="Pro"
+          >
+            Basic analytics shows totals for the last 30 days. Full analytics, with longer ranges, busy times and visit records, comes with the Pro plan.
+          </PlanLocked>
+          <p v-else-if="basic && tab === 'statistics'" :class="emptyClass">
             Upgrade to Pro for full analytics.
           </p>
 
@@ -249,6 +257,7 @@
 
 <script lang="ts" setup>
 import { Capacitor } from '@capacitor/core'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
 import ActivityLog from '~/components/desk/analytics/ActivityLog.vue'
 import CafeLedger, { type LedgerColumn, type LedgerRow } from '~/components/desk/analytics/CafeLedger.vue'
 import EmptyState from '~/components/desk/analytics/EmptyState.vue'

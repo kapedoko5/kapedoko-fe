@@ -33,6 +33,19 @@
       <section v-show="step === 'design'" class="kd-loyalty-form__panel" aria-labelledby="kd-loyalty-step-design">
         <h2 id="kd-loyalty-step-design" ref="headingDesign" tabindex="-1">Design</h2>
 
+        <PlanLocked
+          v-if="brandingLocked"
+          compact
+          :feature="'Custom card branding'"
+          :tier="brandingTier"
+          :cafe-names="brandingLockedNames"
+        >
+          Custom card branding (image and colors) comes with the {{ brandingTier }} plan.
+          <template v-if="isEdit">The current look stays as it is.</template>
+          <template v-else>This card uses the standard look.</template>
+        </PlanLocked>
+
+        <fieldset class="kd-loyalty-form__brand" :disabled="brandingLocked">
         <div class="kd-loyalty-form__field">
           <p id="kd-loyalty-art-label" class="kd-loyalty-form__label">Card image</p>
           <p class="kd-loyalty-form__meta">
@@ -130,6 +143,7 @@
             <span v-if="!artSrc" class="kd-loyalty-form__meta">Add an image first.</span>
           </span>
         </label>
+        </fieldset>
 
         <p v-if="contrastWarning" class="kd-loyalty-form__warn" role="status">{{ contrastWarning }}</p>
       </section>
@@ -361,16 +375,30 @@
                 <input v-model="scope" class="kd-loyalty-sr" type="radio" value="one" :disabled="oneScopeDisabled" />
                 One cafe
               </label>
-              <label class="owner-chip" :class="{ 'is-active': scope === 'several' }">
-                <input v-model="scope" class="kd-loyalty-sr" type="radio" value="several" />
+              <label class="owner-chip" :class="{ 'is-active': scope === 'several', 'is-disabled': !cafeGate.multiAllowed }">
+                <input v-model="scope" class="kd-loyalty-sr" type="radio" value="several" :disabled="!cafeGate.multiAllowed" />
                 Several
               </label>
-              <label class="owner-chip" :class="{ 'is-active': scope === 'all' }">
-                <input v-model="scope" class="kd-loyalty-sr" type="radio" value="all" />
+              <label class="owner-chip" :class="{ 'is-active': scope === 'all', 'is-disabled': !cafeGate.allAllowed }">
+                <input v-model="scope" class="kd-loyalty-sr" type="radio" value="all" :disabled="!cafeGate.allAllowed" />
                 All my cafes
               </label>
             </div>
           </fieldset>
+
+          <PlanLocked
+            v-if="!cafeGate.multiAllowed || cafeGate.blockedIds.length > 0"
+            compact
+            feature="Sharing one card across cafes"
+            :tier="multiTier"
+          >
+            <template v-if="!cafeGate.multiAllowed">
+              One stamp card shared across cafes comes with the {{ multiTier }} plan. You can still make a separate card for each cafe.
+            </template>
+            <template v-else>
+              Only cafes on the {{ multiTier }} plan can share a card. {{ blockedNames.join(', ') }} can have their own card.
+            </template>
+          </PlanLocked>
 
           <label v-if="scope === 'one'" class="kd-loyalty-form__field">
             <span class="kd-loyalty-form__label">Cafe</span>
@@ -387,11 +415,12 @@
                 v-model="severalIds"
                 type="checkbox"
                 :value="shop.id"
-                :disabled="lockedShopIds.includes(shop.id)"
+                :disabled="lockedShopIds.includes(shop.id) || cafeGate.blockedIds.includes(shop.id)"
               />
               <span>
                 {{ shop.name }}
                 <span v-if="lockedShopIds.includes(shop.id)" class="kd-loyalty-form__meta">Customers joined here, so it stays.</span>
+                <span v-else-if="cafeGate.blockedIds.includes(shop.id)" class="kd-loyalty-form__meta">Needs the {{ multiTier }} plan to share a card.</span>
               </span>
             </label>
           </fieldset>
@@ -446,11 +475,14 @@
 import { Lock } from 'lucide-vue-next'
 import LoyaltyCardPreview from '~/components/loyalty/LoyaltyCardPreview.vue'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
+import PlanLocked from '~/components/plan/PlanLocked.vue'
 import type { ShopRow } from '~/types/shop'
 import type { LoyaltyCardDraft, LoyaltyLockedField, LoyaltyShopScope, OwnerLoyaltyCard } from '~/types/loyalty'
 import { fromLocalInput, toLocalInput } from '~/utils/admin-nav'
 import { formatCafeThemeHex, parseCafeThemeHex } from '~/utils/cafe-theme'
 import {
+  LOYALTY_DEFAULT_ACCENT_HEX,
+  LOYALTY_DEFAULT_TEXT_HEX,
   LOYALTY_EVENT_MAX,
   LOYALTY_GRACE_MAX,
   LOYALTY_NAME_MAX,
@@ -482,6 +514,7 @@ import {
   type OwnerLoyaltyStep,
 } from '~/utils/owner-loyalty'
 import { publicObjectUrl, shopLogoUrl } from '~/utils/shop-mapper'
+import { cardCafeGate } from '~/utils/plan-ui'
 
 const props = withDefaults(defineProps<{
   /** Approved cafes the owner manages. */
@@ -490,10 +523,20 @@ const props = withDefaults(defineProps<{
   card?: OwnerLoyaltyCard | null
   saving?: boolean
   submitLabel?: string
+  /** Cafes whose plan allows custom branding; null = not gated (plan data unavailable). */
+  brandingIds?: string[] | null
+  brandingTier?: string
+  /** Cafes whose plan allows sharing one card; null = not gated. */
+  shareableIds?: string[] | null
+  multiTier?: string
 }>(), {
   card: null,
   saving: false,
   submitLabel: 'Save stamp card',
+  brandingIds: null,
+  brandingTier: 'Pro',
+  shareableIds: null,
+  multiTier: 'Chain',
 })
 
 const emit = defineEmits<{
@@ -690,6 +733,12 @@ const lockedShopIds = computed(() => (
 ))
 const otherCafeNames = computed(() => props.card?.shops.filter((shop) => !shop.owned).map((shop) => shop.name) ?? [])
 const oneScopeDisabled = computed(() => lockedShopIds.value.length > 1)
+const cafeGate = computed(() => (
+  props.shareableIds === null
+    ? { multiAllowed: true, allAllowed: true, blockedIds: [] as string[] }
+    : cardCafeGate({ cafeIds: cafeIds.value, shareableIds: props.shareableIds, cardShopIds: cardShopIds.value })
+))
+const blockedNames = computed(() => props.cafes.filter((shop) => cafeGate.value.blockedIds.includes(shop.id)).map((shop) => shop.name))
 
 const scope = ref<LoyaltyShopScope>(
   props.card ? loyaltyScopeForCard(cafeIds.value, cardShopIds.value) : 'one',
@@ -721,6 +770,37 @@ const selectedNames = computed(() => {
   const byId = new Map(props.cafes.map((shop) => [shop.id, shop.name]))
   return [...selectedIds.value.map((id) => byId.get(id) ?? ''), ...otherCafeNames.value].filter(Boolean)
 })
+// --- Plan gates ---
+const brandingLockedIds = computed(() => (
+  props.brandingIds === null ? [] : selectedIds.value.filter((id) => !props.brandingIds!.includes(id))
+))
+const brandingLocked = computed(() => brandingLockedIds.value.length > 0)
+const brandingLockedNames = computed(() => (
+  props.cafes.length > 1 ? props.cafes.filter((shop) => brandingLockedIds.value.includes(shop.id)).map((shop) => shop.name) : []
+))
+/** A new card on a plan without branding goes out with the standard look (the server compares against it). */
+const resetBranding = () => {
+  file.value = null
+  revokeBlob()
+  if (fileInput.value) fileInput.value.value = ''
+  fileError.value = ''
+  draft.backgroundKey = null
+  draft.textHex = LOYALTY_DEFAULT_TEXT_HEX
+  draft.accentHex = LOYALTY_DEFAULT_ACCENT_HEX
+  draft.scrim = false
+}
+watch(brandingLocked, (lockedNow) => {
+  if (lockedNow && !isEdit.value) resetBranding()
+}, { immediate: true })
+watch(cafeGate, (gate) => {
+  if (!gate.multiAllowed && scope.value !== 'one' && lockedShopIds.value.length <= 1) scope.value = 'one'
+  else if (!gate.allAllowed && scope.value === 'all') scope.value = 'several'
+  if (gate.blockedIds.length && scope.value === 'several') {
+    const kept = severalIds.value.filter((id) => !gate.blockedIds.includes(id))
+    if (kept.length !== severalIds.value.length) severalIds.value = kept.length ? kept : severalIds.value
+  }
+}, { immediate: true })
+
 const firstSelectedShop = computed(() => props.cafes.find((shop) => shop.id === selectedIds.value[0]) ?? null)
 
 const cafeError = computed(() => {
@@ -1215,6 +1295,20 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin: 0;
   font-size: 0.95rem;
+}
+
+.kd-loyalty-form__brand {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kd-loyalty-form__brand:disabled {
+  opacity: 0.55;
 }
 
 .kd-loyalty-form__locked {

@@ -123,6 +123,7 @@ describe('owner media copy', () => {
     expect(missingOwnerMediaSqlCopy('Could not find the function public.publish_owner_poster')).toMatch(/20261114_owner_cafe_media/)
     expect(missingOwnerMediaSqlCopy('Network error')).toBeNull()
     expect(ownerAdsEmptyCopy()).toMatch(/Upload one above/)
-    expect(ownerAdsLockedCopy()).toMatch(/partnership/)
+    expect(ownerAdsLockedCopy()).toMatch(/Pro plan/)
+    expect(ownerAdsLockedCopy()).not.toMatch(/partnership/)
   })
 })

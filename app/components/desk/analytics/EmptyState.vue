@@ -19,7 +19,9 @@ const copy = computed(() => {
   if (props.kind === 'locked') {
     return {
       title: 'Analytics is off for this cafe',
-      body: 'It turns on with a partnership. Ask the KapeDoko team if you want to start.',
+      body: props.tone === 'owner'
+        ? 'Basic analytics comes with every plan, and full analytics with Pro. Check your plan page, or ask the KapeDoko team if this stays off.'
+        : 'No plan or placement turns analytics on for this cafe yet.',
     }
   }
   if (props.kind === 'just-enabled') {

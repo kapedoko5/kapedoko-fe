@@ -8,7 +8,10 @@ export const ADMIN_NAV = [
   { id: 'verifications', label: 'Proofs', href: '/admin/verifications' },
   { id: 'requests', label: 'Requests', href: '/admin/requests' },
   { id: 'claims', label: 'Claims', href: '/admin/claims' },
-  { id: 'partnerships', label: 'Partnerships', href: '/admin/partnerships' },
+  { id: 'owners', label: 'Owners', href: '/admin/owners' },
+  { id: 'pioneers', label: 'Pioneers', href: '/admin/pioneers' },
+  { id: 'plans', label: 'Plans', href: '/admin/plans' },
+  { id: 'partnerships', label: 'Pins & add-ons', href: '/admin/partnerships' },
   { id: 'ads', label: 'Ads', href: '/admin/ads' },
   { id: 'events', label: 'Events', href: '/admin/events' },
   { id: 'badges', label: 'Badges', href: '/admin/badges' },
@@ -104,6 +107,9 @@ export function adminNavIdFromPath(path: string): (typeof ADMIN_NAV)[number]['id
   if (path.startsWith('/admin/cafes')) return 'cafes'
   if (path.startsWith('/admin/requests')) return 'requests'
   if (path.startsWith('/admin/claims')) return 'claims'
+  if (path.startsWith('/admin/owners')) return 'owners'
+  if (path.startsWith('/admin/pioneers')) return 'pioneers'
+  if (path.startsWith('/admin/plans')) return 'plans'
   if (path.startsWith('/admin/partnerships')) return 'partnerships'
   if (path.startsWith('/admin/ads')) return 'ads'
   if (path.startsWith('/admin/events')) return 'events'

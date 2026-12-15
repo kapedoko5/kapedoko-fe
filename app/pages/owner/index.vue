@@ -14,6 +14,8 @@
           :shop-name="shopNameForClaim"
         />
 
+        <OwnerPlanCard v-if="ownedShops.length" />
+
         <!-- [cafe-counter] Phase 4: scan stamp cards and vouchers at the counter. -->
         <NuxtLink v-if="ownedShops.length" class="owner-desk__counter" to="/app/counter">
           <span class="owner-desk__counter-copy">
@@ -53,6 +55,7 @@
 import OwnerCafeLabel from '~/components/owner-portal/OwnerCafeLabel.vue'
 import OwnerClaimsRail from '~/components/owner-portal/OwnerClaimsRail.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import OwnerPlanCard from '~/components/plan/OwnerPlanCard.vue'
 import { ownerDeskCafesEmptyCopy } from '~/utils/owner-portal'
 
 definePageMeta({

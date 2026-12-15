@@ -32,6 +32,14 @@
       :body="`Marked used ${formatCounterTime(redeemed.redeemed_at, now)} at ${redeemed.shop_name}.`"
     />
 
+    <!-- Owner only: the server adds plan_redemptions just for the cafe's owner. Never blocks. -->
+    <CounterBanner
+      v-if="redeemed && planNote"
+      tone="note"
+      :title="planNote.title"
+      :body="planNote.body"
+    />
+
     <CounterBanner
       v-else-if="refusal"
       tone="brick"
@@ -75,6 +83,7 @@ import type {
 } from '~/types/loyalty'
 import type { VoucherReasonContext } from '~/utils/counter'
 import { formatCounterTime, voucherReasonCopy, voucherReasonTitle } from '~/utils/counter'
+import { redemptionNote } from '~/utils/plan-ui'
 
 const props = withDefaults(defineProps<{
   lookup: CounterVoucherLookup | null
@@ -96,6 +105,7 @@ const emit = defineEmits<{ redeem: []; rescan: [] }>()
 
 const headingId = `kd-counter-voucher-${useId()}`
 
+const planNote = computed(() => redemptionNote(props.redeemed?.plan_redemptions))
 const title = computed(() => props.redeemed?.title ?? props.refused?.title ?? props.lookup?.title ?? 'Reward')
 const details = computed(() => props.redeemed?.details ?? props.lookup?.details ?? null)
 const customerName = computed(() => props.redeemed?.customer_name ?? props.lookup?.customer_name ?? '')

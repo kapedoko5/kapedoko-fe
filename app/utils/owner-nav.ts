@@ -9,6 +9,7 @@ export const OWNER_NAV = [
   { id: 'theme', label: 'Theme', href: '/owner/theme' },
   { id: 'stamp-cards', label: 'Stamp cards', href: '/owner/stamp-cards' },
   { id: 'staff', label: 'Counter staff', href: '/owner/staff' },
+  { id: 'plan', label: 'Plan', href: '/owner/plan' },
   { id: 'claims', label: 'Claims', href: '/owner/claims' },
 ] as const
 
@@ -33,6 +34,7 @@ export function ownerNavIdFromPath(path: string): OwnerNavId {
   if (current.startsWith('/owner/theme')) return 'theme'
   if (current.startsWith('/owner/stamp-cards')) return 'stamp-cards'
   if (current.startsWith('/owner/staff')) return 'staff'
+  if (current === '/owner/plan' || current.startsWith('/owner/plan/')) return 'plan'
   if (current.startsWith('/owner/claims')) return 'claims'
   return 'desk'
 }
