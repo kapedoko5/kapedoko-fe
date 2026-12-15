@@ -14,6 +14,8 @@
           :shop-name="shopNameForClaim"
         />
 
+        <DowngradeBanner v-if="ownedShops.length" />
+
         <OwnerPlanCard v-if="ownedShops.length" />
 
         <!-- [cafe-counter] Phase 4: scan stamp cards and vouchers at the counter. -->
@@ -55,6 +57,7 @@
 import OwnerCafeLabel from '~/components/owner-portal/OwnerCafeLabel.vue'
 import OwnerClaimsRail from '~/components/owner-portal/OwnerClaimsRail.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import DowngradeBanner from '~/components/plan/DowngradeBanner.vue'
 import OwnerPlanCard from '~/components/plan/OwnerPlanCard.vue'
 import { ownerDeskCafesEmptyCopy } from '~/utils/owner-portal'
 

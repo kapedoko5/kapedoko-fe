@@ -58,6 +58,7 @@ describe('owner nav', () => {
     expect(ownerBackNav('/owner/stamp-cards')).toBeNull()
     expect(ownerBackNav('/owner/stamp-cards/')).toBeNull()
     expect(ownerBackNav('/owner/stamp-cards/new')).toEqual({ to: '/owner/stamp-cards', label: 'Stamp cards' })
+    expect(ownerBackNav('/owner/plan/cards')).toEqual({ to: '/owner/plan', label: 'Plan' })
     expect(ownerBackNav('/owner/stamp-cards/11111111-1111-4111-8111-111111111111')).toEqual({
       to: '/owner/stamp-cards',
       label: 'Stamp cards',

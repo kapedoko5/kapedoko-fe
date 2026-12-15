@@ -51,6 +51,9 @@ export function ownerBackNav(path: string): OwnerBackNav | null {
   if (current.startsWith('/owner/stamp-cards/')) {
     return { to: '/owner/stamp-cards', label: 'Stamp cards' }
   }
+  if (current.startsWith('/owner/plan/')) {
+    return { to: '/owner/plan', label: 'Plan' }
+  }
   return null
 }
 

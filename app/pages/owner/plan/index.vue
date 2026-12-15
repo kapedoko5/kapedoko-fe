@@ -12,6 +12,8 @@
       </p>
 
       <div v-else class="owner-plan">
+        <DowngradeBanner />
+
         <!-- Your cafes -->
         <section class="owner-plan__panel" aria-labelledby="owner-plan-cafes">
           <h2 id="owner-plan-cafes">{{ ownerPlan.cafes.length === 1 ? 'Your cafe' : 'Your cafes' }}</h2>
@@ -35,6 +37,13 @@
               <TriangleAlert :size="16" :stroke-width="2.25" aria-hidden="true" />
               <span>{{ cafe.grace }}</span>
             </div>
+            <NuxtLink
+              v-if="choosableIds.has(cafe.plan.shopId)"
+              class="owner-btn owner-btn--ghost owner-plan__choose"
+              :to="OWNER_PLAN_CARDS_PATH"
+            >
+              {{ cafe.plan.inGrace ? 'Choose stamp cards to keep' : 'Change which stamp cards run' }}
+            </NuxtLink>
             <div class="owner-plan__meters">
               <PlanMeter v-for="meter in cafe.meters" :key="meter.key" :meter="meter" />
             </div>
@@ -169,6 +178,7 @@ import { onIonViewWillEnter } from '@ionic/vue'
 import { Check, TriangleAlert } from 'lucide-vue-next'
 import OwnerBusyLabel from '~/components/owner-portal/OwnerBusyLabel.vue'
 import OwnerShell from '~/components/owner-portal/OwnerShell.vue'
+import DowngradeBanner from '~/components/plan/DowngradeBanner.vue'
 import PlanMeter from '~/components/plan/PlanMeter.vue'
 import {
   cafePlanDatesText,
@@ -190,6 +200,7 @@ import {
   type UpgradeTier,
 } from '~/utils/plan-ui'
 import { activePioneer, graceText, pioneerStatusText } from '~/utils/plans'
+import { choosableCafes, OWNER_PLAN_CARDS_PATH } from '~/utils/plan-downgrade'
 
 definePageMeta({
   middleware: ['owner'],
@@ -231,6 +242,9 @@ const currentTiers = computed(() => new Set((ownerPlan.value?.cafes ?? []).map((
 const messageError = computed(() => upgradeMessageError(requestMessage.value))
 
 const pioneer = computed(() => pioneerLine(pioneerStatusText(activePioneer(ownerPlan.value?.pioneer ?? []))))
+
+const { downgrade } = useDowngradeStatus()
+const choosableIds = computed(() => new Set(choosableCafes(downgrade.value).map((cafe) => cafe.shopId)))
 
 const cafeViews = computed(() =>
   (ownerPlan.value?.cafes ?? []).map((plan) => ({
@@ -398,6 +412,10 @@ onIonViewWillEnter(() => {
 .owner-plan__grace svg {
   flex: 0 0 auto;
   margin-top: 1px;
+}
+
+.owner-plan__choose {
+  align-self: flex-start;
 }
 
 .owner-plan__meters {
