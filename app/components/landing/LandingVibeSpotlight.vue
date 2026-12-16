@@ -8,9 +8,9 @@
   >
     <div class="landing-container landing-vibe__grid">
       <div class="landing-vibe__copy">
-        <h2 id="landing-vibe-title">What's your vibe?</h2>
+        <h2 id="landing-vibe-title" class="landing-vibe__title">Want more than wifi and sockets?</h2>
         <p class="lead">
-          Some days need a quiet corner. Some days need loud music and a third iced latte. Tap a sticker and the bag reprints its vibe.
+          Filter by vibe.
         </p>
 
         <div class="landing-vibe__stickers" role="group" aria-label="Sample vibes">
@@ -109,6 +109,7 @@ const onAnimationEnd = (event: AnimationEvent, id: string) => {
 }
 
 .landing-vibe__copy { min-width: 0; }
+.landing-vibe__title { max-width: 20ch; }
 .landing-vibe__copy .lead { margin-top: var(--space-md); }
 
 .landing-vibe__stickers {

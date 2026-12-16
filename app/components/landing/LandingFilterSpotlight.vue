@@ -8,9 +8,9 @@
   >
     <div class="landing-container landing-filter__grid">
       <div class="landing-filter__copy">
-        <h2 id="landing-filter-title">Plug in. Stay a while.</h2>
+        <h2 id="landing-filter-title" class="landing-filter__title">Looking for wifi and sockets?</h2>
         <p class="lead">
-          Stamp WiFi and Plugs, and the shelf shows the cafes ready for your laptop and a long afternoon. Same filters as the app.
+          <NuxtLink to="/app">Filter the listing.</NuxtLink>
         </p>
 
         <div class="landing-filter__chips" role="group" aria-label="Sample filters">
@@ -99,6 +99,7 @@ const toggle = (id: LandingSpotlightFilter) => {
 }
 
 .landing-filter__copy { position: relative; min-width: 0; }
+.landing-filter__title { max-width: 20ch; }
 .landing-filter__copy .lead { margin-top: var(--space-md); }
 
 .landing-filter__chips {

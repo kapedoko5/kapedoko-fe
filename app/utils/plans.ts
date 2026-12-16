@@ -54,7 +54,11 @@ export type PlanTier = {
 
 export type PlanCatalog = {
   tiers: PlanTier[]
-  settings: { graceDays: number; nearPct: number; chainMinCafes: number; pioneerEnabled: boolean; pioneerFreeDays: number; pioneerSlots: number }
+  settings: {
+    graceDays: number; nearPct: number; chainMinCafes: number; pioneerEnabled: boolean; pioneerFreeDays: number; pioneerSlots: number
+    /** Pioneer slots held (active + graduated). null when the server does not send it (pre-20261220). */
+    pioneerSlotsUsed?: number | null
+  }
 }
 
 export const PLAN_TIME_ZONE = 'Asia/Manila'
@@ -167,6 +171,10 @@ export function parsePlanCatalog(raw: unknown): PlanCatalog | null {
       pioneerEnabled: pioneer.enabled === true,
       pioneerFreeDays: num(pioneer.free_days, 365),
       pioneerSlots: num(pioneer.slots_total, 50),
+      pioneerSlotsUsed: pioneer.slots_used == null ? null : (() => {
+        const used = num(pioneer.slots_used, NaN)
+        return Number.isFinite(used) && used >= 0 ? Math.floor(used) : null
+      })(),
     },
   }
 }

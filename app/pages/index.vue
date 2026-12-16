@@ -3,10 +3,8 @@
     <div v-if="showLanding" class="landing">
       <LandingHeader />
       <LandingHero />
-      <LandingFilterSpotlight />
-      <LandingVibeSpotlight />
-      <LandingHowItWorks />
-      <LandingProof />
+      <LandingPov />
+      <LandingStats />
       <LandingClose />
     </div>
   </IonPage>
@@ -16,12 +14,10 @@
 import { Capacitor } from '@capacitor/core'
 import { IonPage } from '@ionic/vue'
 import LandingClose from '~/components/landing/LandingClose.vue'
-import LandingFilterSpotlight from '~/components/landing/LandingFilterSpotlight.vue'
 import LandingHeader from '~/components/landing/LandingHeader.vue'
 import LandingHero from '~/components/landing/LandingHero.vue'
-import LandingHowItWorks from '~/components/landing/LandingHowItWorks.vue'
-import LandingProof from '~/components/landing/LandingProof.vue'
-import LandingVibeSpotlight from '~/components/landing/LandingVibeSpotlight.vue'
+import LandingPov from '~/components/landing/LandingPov.vue'
+import LandingStats from '~/components/landing/LandingStats.vue'
 
 useSeoMeta({
   ogTitle: 'KapeDoko — Filter your next brew',

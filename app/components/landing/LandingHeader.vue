@@ -11,11 +11,11 @@
         />
       </button>
       <nav class="landing-header__nav" aria-label="Landing">
-        <button type="button" class="landing-header__link" @click="scrollTo('vibes')">
-          Vibes
+        <button type="button" class="landing-header__link" @click="openPov('owner')">
+          For owners
         </button>
-        <button type="button" class="landing-header__link" @click="scrollTo('how-it-works')">
-          How it works
+        <button type="button" class="landing-header__link" @click="openPov('lover')">
+          For cafe lovers
         </button>
         <LandingOpen />
       </nav>
@@ -48,6 +48,13 @@ onBeforeUnmount(() => scroller?.removeEventListener('scroll', onScroll))
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Opens a view in LandingPov, then scrolls to the questions.
+const pov = useState<'owner' | 'lover' | null>('landing-pov', () => null)
+const openPov = (id: 'owner' | 'lover') => {
+  pov.value = id
+  scrollTo('pov')
+}
 
 const scrollTo = (id: string) => {
   const node = document.getElementById(id)

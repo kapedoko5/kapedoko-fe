@@ -35,6 +35,16 @@ describe('parse', () => {
     })!
     expect(c.tiers[0]!.monthlyPrice).toBeNull()
     expect(c.settings.pioneerEnabled).toBe(true)
+    expect(c.settings.pioneerSlotsUsed).toBeNull()
+  })
+  test('catalog reads pioneer slots_used when sent', () => {
+    const at = (v: unknown) => parsePlanCatalog({ tiers: [], settings: { pioneer: { slots_total: 50, slots_used: v } } })!.settings.pioneerSlotsUsed
+    expect(at(37)).toBe(37)
+    expect(at('12')).toBe(12)
+    expect(at(0)).toBe(0)
+    expect(at(-1)).toBeNull()
+    expect(at('x')).toBeNull()
+    expect(at(null)).toBeNull()
   })
 })
 
