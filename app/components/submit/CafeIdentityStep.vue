@@ -423,8 +423,8 @@ onBeforeUnmount(revoke)
 
 .identity__logo-row {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 16px;
   margin-top: 2px;
 }
 
@@ -432,7 +432,8 @@ onBeforeUnmount(revoke)
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  justify-content: center;
+  gap: 0;
 }
 
 .identity__logo-btn {

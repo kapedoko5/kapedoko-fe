@@ -1,5 +1,5 @@
 <template>
-  <section class="picker" :class="{ 'is-overlay': overlay }" aria-labelledby="picker-title">
+  <section class="picker" :class="{ 'is-overlay': overlay, 'is-lite': lite }" aria-labelledby="picker-title">
     <div v-if="!overlay" class="picker__copy">
       <h2 id="picker-title">Pin the cafe</h2>
       <p>Drag the pin or search so the marker sits on the shop, not the next street.</p>
@@ -91,6 +91,7 @@ import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Search } from 'lucide-vue-next'
 import type { LatLng } from '~/types/cafe'
+import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
 import { reverseGeocode, searchCoverageAddress, searchWorldAddress } from '~/utils/geocode'
 import {
   METRO_MANILA_CENTER,
@@ -117,6 +118,7 @@ const emit = defineEmits<{
 const { status: locationStatus, location, requestLocation } = useDeviceLocation()
 const config = useRuntimeConfig()
 const root = ref<HTMLElement | null>(null)
+const lite = ref(false)
 const query = ref('')
 const searchError = ref('')
 const searching = ref(false)
@@ -249,9 +251,14 @@ const regionLatLngs = () =>
 const init = () => {
   if (!root.value) return
 
+  lite.value = isLowSpecDevice()
+
   map = L.map(root.value, {
     zoomControl: false,
     attributionControl: true,
+    ...(lite.value
+      ? { fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false }
+      : {}),
     ...(props.unrestricted
       ? {}
       : {
@@ -265,6 +272,7 @@ const init = () => {
   L.tileLayer(config.public.mapTiles.url, {
     attribution: config.public.mapTiles.attribution,
     maxZoom: 19,
+    ...(lite.value ? LITE_TILE_OPTIONS : {}),
   }).addTo(map)
 
   if (!props.unrestricted) {
@@ -676,6 +684,15 @@ onBeforeUnmount(() => {
 .picker__locate:active,
 .picker__results button:active {
   transform: scale(0.94);
+}
+
+/* Lean profile for low-spec devices; each selector beats the rule it overrides. */
+.picker.is-lite :deep(.leaflet-tile-pane) {
+  filter: none;
+}
+
+.picker.is-lite :deep(.kd-cafe-pin) {
+  filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

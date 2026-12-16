@@ -167,6 +167,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   min-height: 52px;
   padding-top: max(0.5rem, env(safe-area-inset-top));
+  padding-bottom: 16px;
 }
 
 .owner-page__back {
