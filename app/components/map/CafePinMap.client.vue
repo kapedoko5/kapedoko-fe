@@ -2,7 +2,7 @@
   <section
     v-if="hasPoint"
     class="cafe-pin-map"
-    :class="{ 'is-passthrough': passthroughScroll }"
+    :class="{ 'is-passthrough': passthroughScroll, 'is-lite': lite }"
     :aria-labelledby="titleId"
   >
     <h3 :id="titleId">{{ placeLine }}</h3>
@@ -55,6 +55,7 @@ import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Minus, Plus } from 'lucide-vue-next'
 import { KAPEDOKO_BEAN_PIN_SRC } from '~/utils/logo'
+import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
 import { cafeHasMapPoint, cafePlaceLine } from '~/utils/maps'
 import { escapeHtml, pinLabel } from '~/utils/marker-tier'
 
@@ -80,6 +81,7 @@ const drifted = ref(false)
 const locating = ref(false)
 const locationNote = ref('')
 const titleId = useId()
+const lite = ref(false)
 
 let map: LeafletMap | null = null
 let shopMarker: Marker | null = null
@@ -198,15 +200,18 @@ const init = () => {
   locationNote.value = ''
   drifted.value = false
 
+  lite.value = isLowSpecDevice()
+  const animate = !prefersReducedMotion() && !lite.value
+
   map = L.map(root.value, {
     zoomControl: false,
     attributionControl: true,
     dragging: !props.passthroughScroll,
     touchZoom: !props.passthroughScroll,
     scrollWheelZoom: false,
-    fadeAnimation: !prefersReducedMotion(),
-    zoomAnimation: !prefersReducedMotion(),
-    markerZoomAnimation: !prefersReducedMotion(),
+    fadeAnimation: animate,
+    zoomAnimation: animate,
+    markerZoomAnimation: animate,
   })
   map.attributionControl?.setPrefix('')
   map.setView(shopLatLng(), 16)
@@ -214,6 +219,7 @@ const init = () => {
   const tiles = L.tileLayer(config.public.mapTiles.url, {
     attribution: config.public.mapTiles.attribution,
     maxZoom: 19,
+    ...(lite.value ? LITE_TILE_OPTIONS : {}),
   })
 
   const markReady = () => {
@@ -603,6 +609,24 @@ watch(
     transform: scale(2.6);
     opacity: 0;
   }
+}
+
+/* Lean profile for low-spec devices; each selector beats the rule it overrides. */
+.cafe-pin-map.is-lite :deep(.leaflet-tile-pane) {
+  filter: none;
+}
+
+.cafe-pin-map.is-lite :deep(.kd-cafe-pin__mark) {
+  filter: none;
+}
+
+.cafe-pin-map.is-lite :deep(.kd-cafe-pin.is-entering .kd-cafe-pin__mark),
+.cafe-pin-map.is-lite :deep(.kd-cafe-pin.is-entering .kd-cafe-pin__label) {
+  animation: none;
+}
+
+.cafe-pin-map.is-lite :deep(.kd-user-dot__pulse) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

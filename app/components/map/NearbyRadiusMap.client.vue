@@ -1,5 +1,5 @@
 <template>
-  <div class="nearby-preview-map" aria-hidden="true">
+  <div class="nearby-preview-map" :class="{ 'is-lite': lite }" aria-hidden="true">
     <div ref="root" class="nearby-preview-map__canvas" />
   </div>
 </template>
@@ -9,6 +9,7 @@ import L from 'leaflet'
 import type { Circle, Map as LeafletMap, Marker, TileLayer } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Cafe, LatLng } from '~/types/cafe'
+import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
 
 const props = defineProps<{
   center: LatLng
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 
 const config = useRuntimeConfig()
 const root = ref<HTMLElement | null>(null)
+const lite = ref(false)
 
 let map: LeafletMap | null = null
 let tileLayer: TileLayer | null = null
@@ -177,6 +179,8 @@ const init = () => {
 
   destroy()
   tilesSettled = false
+  lite.value = isLowSpecDevice()
+  const animate = !prefersReducedMotion() && !lite.value
 
   map = L.map(root.value, {
     zoomControl: false,
@@ -187,9 +191,9 @@ const init = () => {
     doubleClickZoom: false,
     boxZoom: false,
     keyboard: false,
-    fadeAnimation: !prefersReducedMotion(),
+    fadeAnimation: animate,
     zoomAnimation: false,
-    markerZoomAnimation: !prefersReducedMotion(),
+    markerZoomAnimation: animate,
   })
 
   map.attributionControl?.setPrefix('')
@@ -198,6 +202,7 @@ const init = () => {
   tileLayer = L.tileLayer(config.public.mapTiles.url, {
     attribution: config.public.mapTiles.attribution,
     maxZoom: 19,
+    ...(lite.value ? LITE_TILE_OPTIONS : {}),
   })
 
   const markReady = () => {
@@ -371,6 +376,15 @@ defineExpose({ invalidate })
     transform: scale(2.6);
     opacity: 0;
   }
+}
+
+/* Lean profile for low-spec devices; each selector beats the rule it overrides. */
+.nearby-preview-map.is-lite :deep(.leaflet-tile-pane) {
+  filter: none;
+}
+
+.nearby-preview-map.is-lite :deep(.kd-preview-you__pulse) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

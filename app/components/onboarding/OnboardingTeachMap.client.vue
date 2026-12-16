@@ -1,5 +1,5 @@
 <template>
-  <div class="teach-map" aria-hidden="true">
+  <div class="teach-map" :class="{ 'is-lite': lite }" aria-hidden="true">
     <div ref="root" class="teach-map__canvas" />
 
     <div v-if="tilesFailed" class="teach-map__fail">
@@ -13,6 +13,7 @@ import L from 'leaflet'
 import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { KAPEDOKO_BEAN_PIN_SRC } from '~/utils/logo'
+import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
 import { ONBOARDING_TEACH_MAP } from '~/utils/maps'
 import { escapeHtml } from '~/utils/marker-tier'
 
@@ -23,6 +24,7 @@ const props = defineProps<{
 const config = useRuntimeConfig()
 const root = ref<HTMLElement | null>(null)
 const tilesFailed = ref(false)
+const lite = ref(false)
 
 let map: LeafletMap | null = null
 let pin: Marker | null = null
@@ -36,6 +38,9 @@ const center = (): [number, number] => [ONBOARDING_TEACH_MAP.lat, ONBOARDING_TEA
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Low-spec devices skip the fly-in and pin drop, like reduced motion does.
+const skipMotion = () => prefersReducedMotion() || lite.value
 
 const pinHtml = () =>
   `<span class="kd-teach-pin__stack">
@@ -72,7 +77,7 @@ const playEntrance = () => {
   if (!map || played) return
   played = true
 
-  if (prefersReducedMotion()) {
+  if (skipMotion()) {
     map.setView(center(), ONBOARDING_TEACH_MAP.endZoom, { animate: false })
     placePin(false)
     return
@@ -116,6 +121,8 @@ const init = () => {
   tilesFailed.value = false
   mapReady = false
   played = false
+  lite.value = isLowSpecDevice()
+  const animate = !skipMotion()
 
   map = L.map(root.value, {
     zoomControl: false,
@@ -126,20 +133,21 @@ const init = () => {
     boxZoom: false,
     keyboard: false,
     touchZoom: false,
-    fadeAnimation: !prefersReducedMotion(),
-    zoomAnimation: !prefersReducedMotion(),
-    markerZoomAnimation: !prefersReducedMotion(),
+    fadeAnimation: animate,
+    zoomAnimation: animate,
+    markerZoomAnimation: animate,
   })
   map.attributionControl?.setPrefix('')
   map.setView(
     center(),
-    prefersReducedMotion() ? ONBOARDING_TEACH_MAP.endZoom : ONBOARDING_TEACH_MAP.startZoom,
+    skipMotion() ? ONBOARDING_TEACH_MAP.endZoom : ONBOARDING_TEACH_MAP.startZoom,
     { animate: false },
   )
 
   const tiles = L.tileLayer(config.public.mapTiles.url, {
     attribution: config.public.mapTiles.attribution,
     maxZoom: 19,
+    ...(lite.value ? LITE_TILE_OPTIONS : {}),
   })
 
   const markReady = () => {
@@ -151,7 +159,7 @@ const init = () => {
     }
     requestAnimationFrame(() => {
       map?.invalidateSize({ animate: false })
-      window.setTimeout(playEntrance, prefersReducedMotion() ? 0 : 280)
+      window.setTimeout(playEntrance, skipMotion() ? 0 : 280)
     })
   }
 
@@ -342,6 +350,20 @@ onBeforeUnmount(destroy)
     filter: none;
     transform: translateY(0) rotate(0deg) scale(1);
   }
+}
+
+/* Lean profile for low-spec devices; each selector beats the rule it overrides. */
+.teach-map.is-lite :deep(.leaflet-tile-pane) {
+  filter: none;
+}
+
+.teach-map.is-lite :deep(.kd-teach-pin__mark) {
+  filter: none;
+}
+
+.teach-map.is-lite :deep(.kd-teach-pin.is-entering .kd-teach-pin__mark),
+.teach-map.is-lite :deep(.kd-teach-pin.is-entering .kd-teach-pin__label) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

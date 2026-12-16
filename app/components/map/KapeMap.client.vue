@@ -1,5 +1,5 @@
 <template>
-  <div class="kape-map" :class="{ 'is-sheet-open': sheetOpen }">
+  <div class="kape-map" :class="{ 'is-sheet-open': sheetOpen, 'is-lite': lite }">
     <div ref="root" class="kape-map__canvas" />
   </div>
 </template>
@@ -16,6 +16,7 @@ import { destinationPoint, distanceMeters, MAP_VIEW_RADIUS_M, SEARCH_RADIUS_M } 
 import { KAPEDOKO_BEAN_PIN_SRC, KAPEDOKO_MARK_SRC, isKapedokoMark } from '~/utils/logo'
 import { CUP_PIN_SVG as CUP_SVG, EVENT_PIN_SVG, LOCAL_PIN_SVG } from '~/utils/map-pins'
 import { cafeMarkerLabel, escapeHtml, isLocalCafe, pinLabel, standardPinIsDot } from '~/utils/marker-tier'
+import { isLowSpecDevice, LITE_MAP_PIN_LIMIT, LITE_TILE_OPTIONS } from '~/utils/map-performance'
 
 const COINCIDENT_THRESHOLD_M = 30
 const COINCIDENT_OFFSET_M = 45
@@ -47,6 +48,8 @@ const emit = defineEmits<{
 
 const config = useRuntimeConfig()
 const root = ref<HTMLElement | null>(null)
+// Lean render profile for low-spec devices (set once in init()).
+const lite = ref(false)
 
 let map: LeafletMap | null = null
 let tileLayer: TileLayer | null = null
@@ -281,15 +284,39 @@ const markerLatLng = (cafe: Cafe): [number, number] | null => {
   return [offset.lat, offset.lng]
 }
 
+// On low-spec devices every in-view cafe becomes a DOM marker, which is what
+// stalls the map. Keep the selected pin, then the most prominent tiers, then
+// the nearest ones. The full list is still shown in the sheet.
+const capPinsForLite = (cafes: Cafe[]): Cafe[] => {
+  if (cafes.length <= LITE_MAP_PIN_LIMIT) return cafes
+  const rank = (cafe: Cafe) => {
+    if (cafe.id === props.selectedId) return 1000
+    const tier = cafeTier(cafe)
+    if (tier === 'promoted') return 30
+    if (tier === 'partner') return 20
+    return 0
+  }
+  return cafes
+    .map((cafe) => ({
+      cafe,
+      score: rank(cafe),
+      d: distanceMeters(props.center, { lat: Number(cafe.lat), lng: Number(cafe.lng) }),
+    }))
+    .sort((a, b) => b.score - a.score || a.d - b.d)
+    .slice(0, LITE_MAP_PIN_LIMIT)
+    .map((entry) => entry.cafe)
+}
+
 const syncCafes = () => {
   if (!map) return
   const seen = new Set<string>()
   const zoom = map.getZoom()
   const view = map.getBounds().pad(0.04)
-  const cafes = props.cafes.filter((cafe) => {
+  const inView = props.cafes.filter((cafe) => {
     if (!Number.isFinite(Number(cafe.lat)) || !Number.isFinite(Number(cafe.lng))) return false
     return cafe.id === props.selectedId || view.contains([cafe.lat, cafe.lng])
   })
+  const cafes = lite.value ? capPinsForLite(inView) : inView
 
   cafes.forEach((cafe) => {
     seen.add(cafe.id)
@@ -457,13 +484,15 @@ const init = () => {
 
   destroy()
   tilesSettled = false
+  lite.value = isLowSpecDevice()
+  const animate = !prefersReducedMotion() && !lite.value
 
   map = L.map(root.value, {
     zoomControl: false,
     attributionControl: true,
-    fadeAnimation: !prefersReducedMotion(),
-    zoomAnimation: !prefersReducedMotion(),
-    markerZoomAnimation: !prefersReducedMotion(),
+    fadeAnimation: animate,
+    zoomAnimation: animate,
+    markerZoomAnimation: animate,
   })
 
   map.attributionControl?.setPrefix('')
@@ -472,6 +501,7 @@ const init = () => {
   tileLayer = L.tileLayer(config.public.mapTiles.url, {
     attribution: config.public.mapTiles.attribution,
     maxZoom: 19,
+    ...(lite.value ? LITE_TILE_OPTIONS : {}),
   })
 
   const markReady = () => {
@@ -872,6 +902,32 @@ defineExpose({
     transform: scale(2.6);
     opacity: 0;
   }
+}
+
+/*
+ * Lean profile for low-spec devices. Each selector repeats the specificity of
+ * the rule it overrides, plus .is-lite, so it wins without !important.
+ */
+.kape-map.is-lite :deep(.leaflet-tile-pane) {
+  filter: none;
+}
+
+.kape-map.is-lite :deep(.kd-cafe-pin__mark),
+.kape-map.is-lite :deep(.kd-cafe-pin.is-selected .kd-cafe-pin__mark),
+.kape-map.is-lite :deep(.kd-cafe-pin--promoted .kd-cafe-pin__mark),
+.kape-map.is-lite :deep(.kd-event-pin__mark),
+.kape-map.is-lite :deep(.kd-event-pin.is-selected .kd-event-pin__mark) {
+  filter: none;
+}
+
+.kape-map.is-lite :deep(.kd-cafe-pin.is-entering .kd-cafe-pin__mark),
+.kape-map.is-lite :deep(.kd-cafe-pin.is-entering .kd-cafe-pin__dot),
+.kape-map.is-lite :deep(.kd-event-pin.is-entering .kd-event-pin__mark) {
+  animation: none;
+}
+
+.kape-map.is-lite :deep(.kd-user-dot__pulse) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
