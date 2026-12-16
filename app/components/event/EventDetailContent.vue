@@ -211,6 +211,15 @@ onBeforeUnmount(() => {
   display: block;
   height: auto;
   overflow: visible;
+  padding-top: 8px;
+}
+
+.event-detail--page .event-detail__header {
+  margin-bottom: 8px;
+}
+
+.event-detail--page .event-detail__body {
+  gap: 20px;
 }
 
 .event-detail--sheet {

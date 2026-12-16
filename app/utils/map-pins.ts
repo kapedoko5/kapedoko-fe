@@ -21,12 +21,12 @@ export const LOCAL_PIN_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="
   </g>
 </svg>`
 
-/** Event pin: teal circle with a white calendar, white ring. */
+/** Event pin: white circle with an orange calendar and orange ring. */
 export const EVENT_PIN_SVG = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <circle cx="20" cy="20" r="16.2" fill="#1F6F6B" stroke="#ffffff" stroke-width="3.2" paint-order="stroke fill" />
-  <rect x="12.2" y="13.4" width="15.6" height="14.2" rx="2.2" stroke="#ffffff" stroke-width="2.1" />
-  <path d="M12.2 18.2h15.6" stroke="#ffffff" stroke-width="2.1" />
-  <path d="M16.2 11.2v4.2M23.8 11.2v4.2" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" />
+  <circle cx="20" cy="20" r="16.2" fill="#ffffff" stroke="#d9793b" stroke-width="3.2" paint-order="stroke fill" />
+  <rect x="12.2" y="13.4" width="15.6" height="14.2" rx="2.2" stroke="#d9793b" stroke-width="2.1" />
+  <path d="M12.2 18.2h15.6" stroke="#d9793b" stroke-width="2.1" />
+  <path d="M16.2 11.2v4.2M23.8 11.2v4.2" stroke="#d9793b" stroke-width="2.1" stroke-linecap="round" />
 </svg>`
 
 /** Espresso fill of the cafe pin. Not a token in tokens.css. */
