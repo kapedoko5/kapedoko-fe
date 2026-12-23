@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isLowSpecDevice, LITE_MAP_PIN_LIMIT } from './map-performance'
+import { glRenderOptions, isLowSpecDevice, LITE_MAP_PIN_LIMIT } from './map-performance'
 
 describe('isLowSpecDevice', () => {
   test('returns false when there is no navigator (SSR)', () => {
@@ -27,5 +27,20 @@ describe('isLowSpecDevice', () => {
 
   test('exposes a positive pin limit', () => {
     expect(LITE_MAP_PIN_LIMIT).toBeGreaterThan(0)
+  })
+})
+
+describe('glRenderOptions', () => {
+  test('leaves MapLibre defaults alone on capable devices', () => {
+    expect(glRenderOptions({ lite: false, fade: true, devicePixelRatio: 3 })).toEqual({})
+  })
+
+  test('caps the pixel ratio on low-spec devices without upscaling 1x screens', () => {
+    expect(glRenderOptions({ lite: true, fade: false, devicePixelRatio: 3 }).pixelRatio).toBe(1.5)
+    expect(glRenderOptions({ lite: true, fade: false, devicePixelRatio: 1 }).pixelRatio).toBe(1)
+  })
+
+  test('drops label fades when the map does not fade', () => {
+    expect(glRenderOptions({ lite: false, fade: false, devicePixelRatio: 2 })).toEqual({ fadeDuration: 0 })
   })
 })

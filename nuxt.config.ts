@@ -148,6 +148,14 @@ export default defineNuxtConfig({
       environment: isStaging ? "staging" : "production",
       siteUrl: (process.env.NUXT_PUBLIC_SITE_URL || "https://kapedoko.com").replace(/\/$/, ""),
       mapTiles: {
+        // OpenFreeMap vector style, drawn by MapLibre under the Leaflet markers.
+        styleUrl:
+          process.env.NUXT_PUBLIC_MAP_STYLE_URL ||
+          "https://tiles.openfreemap.org/styles/positron",
+        styleAttribution:
+          process.env.NUXT_PUBLIC_MAP_STYLE_ATTRIBUTION ||
+          '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        // Raster fallback, used only on devices without WebGL2.
         url:
           process.env.NUXT_PUBLIC_MAP_TILE_URL ||
           "https://tile.openstreetmap.org/{z}/{x}/{y}.png",

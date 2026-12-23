@@ -13,7 +13,8 @@ import L from 'leaflet'
 import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { KAPEDOKO_BEAN_PIN_SRC } from '~/utils/logo'
-import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
+import { attachBasemap } from '~/utils/map-basemap'
+import { isLowSpecDevice } from '~/utils/map-performance'
 import { ONBOARDING_TEACH_MAP } from '~/utils/maps'
 import { escapeHtml } from '~/utils/marker-tier'
 
@@ -29,10 +30,8 @@ const lite = ref(false)
 let map: LeafletMap | null = null
 let pin: Marker | null = null
 let resizeObserver: ResizeObserver | null = null
-let failTimer: ReturnType<typeof window.setTimeout> | null = null
 let pinTimer: ReturnType<typeof window.setTimeout> | null = null
 let played = false
-let mapReady = false
 
 const center = (): [number, number] => [ONBOARDING_TEACH_MAP.lat, ONBOARDING_TEACH_MAP.lng]
 
@@ -101,10 +100,6 @@ const playEntrance = () => {
 const destroy = () => {
   resizeObserver?.disconnect()
   resizeObserver = null
-  if (failTimer) {
-    window.clearTimeout(failTimer)
-    failTimer = null
-  }
   if (pinTimer) {
     window.clearTimeout(pinTimer)
     pinTimer = null
@@ -112,14 +107,12 @@ const destroy = () => {
   map?.remove()
   map = null
   pin = null
-  mapReady = false
   played = false
 }
 
 const init = () => {
   if (!root.value || map) return
   tilesFailed.value = false
-  mapReady = false
   played = false
   lite.value = isLowSpecDevice()
   const animate = !skipMotion()
@@ -144,33 +137,21 @@ const init = () => {
     { animate: false },
   )
 
-  const tiles = L.tileLayer(config.public.mapTiles.url, {
-    attribution: config.public.mapTiles.attribution,
-    maxZoom: 19,
-    ...(lite.value ? LITE_TILE_OPTIONS : {}),
+  attachBasemap(map, config.public.mapTiles, {
+    lite: lite.value,
+    timeoutMs: 8000,
+    onReady: () => {
+      tilesFailed.value = false
+      requestAnimationFrame(() => {
+        map?.invalidateSize({ animate: false })
+        window.setTimeout(playEntrance, skipMotion() ? 0 : 280)
+      })
+    },
+    onError: () => {
+      tilesFailed.value = true
+      playEntrance()
+    },
   })
-
-  const markReady = () => {
-    if (mapReady) return
-    mapReady = true
-    if (failTimer) {
-      window.clearTimeout(failTimer)
-      failTimer = null
-    }
-    requestAnimationFrame(() => {
-      map?.invalidateSize({ animate: false })
-      window.setTimeout(playEntrance, skipMotion() ? 0 : 280)
-    })
-  }
-
-  tiles.on('load', markReady)
-  tiles.on('tileload', markReady)
-  failTimer = window.setTimeout(() => {
-    if (mapReady) return
-    tilesFailed.value = true
-    playEntrance()
-  }, 8000)
-  tiles.addTo(map)
 
   resizeObserver = new ResizeObserver(() => map?.invalidateSize({ animate: false }))
   resizeObserver.observe(root.value)
@@ -220,10 +201,6 @@ onBeforeUnmount(destroy)
 .teach-map :deep(img.leaflet-tile) {
   max-width: none !important;
   max-height: none !important;
-}
-
-.teach-map :deep(.leaflet-tile-pane) {
-  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
 }
 
 .teach-map :deep(.leaflet-control-attribution) {
@@ -353,10 +330,6 @@ onBeforeUnmount(destroy)
 }
 
 /* Lean profile for low-spec devices; each selector beats the rule it overrides. */
-.teach-map.is-lite :deep(.leaflet-tile-pane) {
-  filter: none;
-}
-
 .teach-map.is-lite :deep(.kd-teach-pin__mark) {
   filter: none;
 }

@@ -134,10 +134,11 @@
             to a Metro Manila center that is not your position.
           </p>
           <p>
-            Map tiles come from OpenStreetMap, unless the app is configured to use another tile
-            host. A tile request can reveal the map area, and your connection’s network address,
-            to that host. If you tap directions or call, your maps app or phone dialer opens. We
-            do not receive the contents of that call.
+            Map tiles come from OpenFreeMap, or from OpenStreetMap on devices that cannot draw its
+            maps, unless the app is configured to use another tile host. A tile request can reveal
+            the map area, and your connection’s network address, to that host. If you tap
+            directions or call, your maps app or phone dialer opens. We do not receive the contents
+            of that call.
           </p>
         </section>
 

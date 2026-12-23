@@ -91,7 +91,8 @@ import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Search } from 'lucide-vue-next'
 import type { LatLng } from '~/types/cafe'
-import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
+import { attachBasemap } from '~/utils/map-basemap'
+import { isLowSpecDevice } from '~/utils/map-performance'
 import { reverseGeocode, searchCoverageAddress, searchWorldAddress } from '~/utils/geocode'
 import {
   METRO_MANILA_CENTER,
@@ -269,11 +270,7 @@ const init = () => {
   map.attributionControl?.setPrefix('')
   map.setView([point.value.lat, point.value.lng], props.unrestricted ? 12 : 13)
 
-  L.tileLayer(config.public.mapTiles.url, {
-    attribution: config.public.mapTiles.attribution,
-    maxZoom: 19,
-    ...(lite.value ? LITE_TILE_OPTIONS : {}),
-  }).addTo(map)
+  attachBasemap(map, config.public.mapTiles, { lite: lite.value })
 
   if (!props.unrestricted) {
     L.polygon(regionLatLngs(), {
@@ -642,10 +639,6 @@ onBeforeUnmount(() => {
   background: #f2f2f2;
 }
 
-.picker :deep(.leaflet-tile-pane) {
-  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
-}
-
 .picker :deep(.leaflet-control-attribution) {
   max-width: min(72vw, 280px);
   margin: 0 12px 10px 0;
@@ -687,10 +680,6 @@ onBeforeUnmount(() => {
 }
 
 /* Lean profile for low-spec devices; each selector beats the rule it overrides. */
-.picker.is-lite :deep(.leaflet-tile-pane) {
-  filter: none;
-}
-
 .picker.is-lite :deep(.kd-cafe-pin) {
   filter: none;
 }

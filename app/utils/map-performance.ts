@@ -29,7 +29,7 @@ export const isLowSpecDevice = (
 export const LITE_MAP_PIN_LIMIT = 80
 
 /**
- * Tile options for low-spec devices: keep fewer tiles in memory, and don't
+ * Raster fallback options for low-spec devices: keep fewer tiles in memory, and don't
  * fetch or re-render tiles mid-pinch. Tiles still load once the gesture ends.
  */
 export const LITE_TILE_OPTIONS = {
@@ -37,3 +37,19 @@ export const LITE_TILE_OPTIONS = {
   updateWhenZooming: false,
   updateInterval: 200,
 } as const
+
+/**
+ * MapLibre options for the vector basemap. Low-spec devices draw at most 1.5
+ * canvas pixels per CSS pixel (a 3x phone fills a quarter of the pixels) and
+ * cache fewer zoom levels. Label fades follow the map's own fade setting.
+ */
+export const glRenderOptions = (options: {
+  lite: boolean
+  fade: boolean
+  devicePixelRatio: number
+}) => ({
+  ...(options.fade ? {} : { fadeDuration: 0 }),
+  ...(options.lite
+    ? { pixelRatio: Math.min(options.devicePixelRatio || 1, 1.5), maxTileCacheZoomLevels: 2 }
+    : {}),
+})

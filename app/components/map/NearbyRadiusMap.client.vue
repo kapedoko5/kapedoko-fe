@@ -6,10 +6,11 @@
 
 <script lang="ts" setup>
 import L from 'leaflet'
-import type { Circle, Map as LeafletMap, Marker, TileLayer } from 'leaflet'
+import type { Circle, Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Cafe, LatLng } from '~/types/cafe'
-import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
+import { attachBasemap } from '~/utils/map-basemap'
+import { isLowSpecDevice } from '~/utils/map-performance'
 
 const props = defineProps<{
   center: LatLng
@@ -28,12 +29,10 @@ const root = ref<HTMLElement | null>(null)
 const lite = ref(false)
 
 let map: LeafletMap | null = null
-let tileLayer: TileLayer | null = null
 let userMarker: Marker | null = null
 let accuracyCircle: Circle | null = null
 let radiusCircle: Circle | null = null
 const cafeMarkers = new Map<string, Marker>()
-let tilesSettled = false
 let sizeTimer: ReturnType<typeof window.setInterval> | null = null
 
 const prefersReducedMotion = () =>
@@ -167,7 +166,6 @@ const destroy = () => {
   if (!map) return
   map.remove()
   map = null
-  tileLayer = null
   userMarker = null
   accuracyCircle = null
   radiusCircle = null
@@ -178,7 +176,6 @@ const init = () => {
   if (!root.value) return
 
   destroy()
-  tilesSettled = false
   lite.value = isLowSpecDevice()
   const animate = !prefersReducedMotion() && !lite.value
 
@@ -199,30 +196,16 @@ const init = () => {
   map.attributionControl?.setPrefix('')
   map.setView([props.center.lat, props.center.lng], 13)
 
-  tileLayer = L.tileLayer(config.public.mapTiles.url, {
-    attribution: config.public.mapTiles.attribution,
-    maxZoom: 19,
-    ...(lite.value ? LITE_TILE_OPTIONS : {}),
+  attachBasemap(map, config.public.mapTiles, {
+    lite: lite.value,
+    timeoutMs: 14000,
+    errorGraceMs: 8000,
+    onReady: () => {
+      emit('tilesReady')
+      requestAnimationFrame(() => invalidate())
+    },
+    onError: () => emit('tilesError'),
   })
-
-  const markReady = () => {
-    if (tilesSettled) return
-    tilesSettled = true
-    emit('tilesReady')
-    requestAnimationFrame(() => invalidate())
-  }
-
-  tileLayer.on('load', markReady)
-  tileLayer.on('tileload', markReady)
-  tileLayer.on('tileerror', () => {
-    window.setTimeout(() => {
-      if (!tilesSettled) {
-        tilesSettled = true
-        emit('tilesError')
-      }
-    }, 8000)
-  })
-  tileLayer.addTo(map)
 
   syncUser()
   syncCafes()
@@ -234,14 +217,7 @@ const init = () => {
       window.clearInterval(sizeTimer)
       sizeTimer = null
     }
-  }, 1200)
-  window.setTimeout(() => {
-    if (!tilesSettled) {
-      tilesSettled = true
-      emit('tilesError')
-    }
-  }, 14000)
-}
+  }, 1200)}
 
 onMounted(() => {
   try {
@@ -301,10 +277,6 @@ defineExpose({ invalidate })
 .nearby-preview-map :deep(img.leaflet-tile) {
   max-width: none !important;
   max-height: none !important;
-}
-
-.nearby-preview-map :deep(.leaflet-tile-pane) {
-  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
 }
 
 .nearby-preview-map :deep(.leaflet-control-attribution) {
@@ -379,10 +351,6 @@ defineExpose({ invalidate })
 }
 
 /* Lean profile for low-spec devices; each selector beats the rule it overrides. */
-.nearby-preview-map.is-lite :deep(.leaflet-tile-pane) {
-  filter: none;
-}
-
 .nearby-preview-map.is-lite :deep(.kd-preview-you__pulse) {
   display: none;
 }

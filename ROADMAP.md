@@ -40,13 +40,13 @@ Establish the shared contracts before building feature-specific screens.
 
 ### 1. Map directory
 
-- Build the Leaflet map with OpenStreetMap tiles.
+- Build the Leaflet map on an OpenFreeMap (Positron) vector basemap drawn by MapLibre, with OpenStreetMap raster tiles as the fallback on devices without WebGL2.
 - Use the current device location when permission is granted, with a manual Metro Manila fallback.
 - Show cafe markers, selected-marker state, map attribution, and a nearby-cafes result sheet.
 - Add a navigation action that opens the platform’s preferred maps application.
 - Handle location denied, unavailable, loading, and stale-location states clearly.
 
-No map API key is required. OSM attribution and reasonable tile usage are required for launch.
+No map API key is required. OpenFreeMap, OpenMapTiles, and OSM attribution and reasonable tile usage are required for launch.
 
 ### 2. Listing, search, and work filters
 

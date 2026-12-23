@@ -55,7 +55,8 @@ import type { Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Minus, Plus } from 'lucide-vue-next'
 import { KAPEDOKO_BEAN_PIN_SRC } from '~/utils/logo'
-import { isLowSpecDevice, LITE_TILE_OPTIONS } from '~/utils/map-performance'
+import { attachBasemap } from '~/utils/map-basemap'
+import { isLowSpecDevice } from '~/utils/map-performance'
 import { cafeHasMapPoint, cafePlaceLine } from '~/utils/maps'
 import { escapeHtml, pinLabel } from '~/utils/marker-tier'
 
@@ -87,7 +88,6 @@ let map: LeafletMap | null = null
 let shopMarker: Marker | null = null
 let youMarker: Marker | null = null
 let resizeObserver: ResizeObserver | null = null
-let failTimer: ReturnType<typeof window.setTimeout> | null = null
 
 const hasPoint = computed(() => cafeHasMapPoint(props.lat, props.lng))
 const placeLine = computed(() => cafePlaceLine(props.address, props.name))
@@ -182,10 +182,6 @@ const showMe = async () => {
 const destroy = () => {
   resizeObserver?.disconnect()
   resizeObserver = null
-  if (failTimer) {
-    window.clearTimeout(failTimer)
-    failTimer = null
-  }
   map?.remove()
   map = null
   shopMarker = null
@@ -216,28 +212,18 @@ const init = () => {
   map.attributionControl?.setPrefix('')
   map.setView(shopLatLng(), 16)
 
-  const tiles = L.tileLayer(config.public.mapTiles.url, {
-    attribution: config.public.mapTiles.attribution,
-    maxZoom: 19,
-    ...(lite.value ? LITE_TILE_OPTIONS : {}),
+  attachBasemap(map, config.public.mapTiles, {
+    lite: lite.value,
+    timeoutMs: 8000,
+    onReady: () => {
+      mapReady.value = true
+      tilesFailed.value = false
+      requestAnimationFrame(() => map?.invalidateSize({ animate: false }))
+    },
+    onError: () => {
+      tilesFailed.value = true
+    },
   })
-
-  const markReady = () => {
-    if (mapReady.value) return
-    mapReady.value = true
-    if (failTimer) {
-      window.clearTimeout(failTimer)
-      failTimer = null
-    }
-    requestAnimationFrame(() => map?.invalidateSize({ animate: false }))
-  }
-
-  tiles.on('load', markReady)
-  tiles.on('tileload', markReady)
-  failTimer = window.setTimeout(() => {
-    if (!mapReady.value) tilesFailed.value = true
-  }, 8000)
-  tiles.addTo(map)
 
   shopMarker = L.marker(shopLatLng(), {
     icon: makeShopIcon(true),
@@ -331,10 +317,6 @@ watch(
 .cafe-pin-map :deep(img.leaflet-tile) {
   max-width: none !important;
   max-height: none !important;
-}
-
-.cafe-pin-map :deep(.leaflet-tile-pane) {
-  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
 }
 
 .cafe-pin-map :deep(.leaflet-control-attribution) {
@@ -612,10 +594,6 @@ watch(
 }
 
 /* Lean profile for low-spec devices; each selector beats the rule it overrides. */
-.cafe-pin-map.is-lite :deep(.leaflet-tile-pane) {
-  filter: none;
-}
-
 .cafe-pin-map.is-lite :deep(.kd-cafe-pin__mark) {
   filter: none;
 }

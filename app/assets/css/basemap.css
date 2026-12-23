@@ -1,0 +1,19 @@
+/*
+ * Basemap tint, shared by every Leaflet map. Markers and shapes live in other
+ * panes, so it never touches them. Low-spec devices (.is-lite) skip it.
+ */
+
+/* OpenFreeMap Positron is already muted; this only warms its cool grey ground to about #FAF8F5. */
+.leaflet-tile-pane > .leaflet-gl-layer {
+  filter: sepia(0.1);
+}
+
+/* Raster OpenStreetMap fallback (no WebGL2): tone the stronger colours down. */
+.leaflet-tile-pane > .leaflet-layer {
+  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
+}
+
+.is-lite .leaflet-tile-pane > .leaflet-gl-layer,
+.is-lite .leaflet-tile-pane > .leaflet-layer {
+  filter: none;
+}

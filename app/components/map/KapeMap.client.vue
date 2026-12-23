@@ -6,7 +6,7 @@
 
 <script lang="ts" setup>
 import L from 'leaflet'
-import type { Circle, Map as LeafletMap, Marker, TileLayer } from 'leaflet'
+import type { Circle, Map as LeafletMap, Marker } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { Cafe, LatLng } from '~/types/cafe'
 import type { KapeEvent } from '~/types/event'
@@ -16,7 +16,8 @@ import { destinationPoint, distanceMeters, MAP_VIEW_RADIUS_M, SEARCH_RADIUS_M } 
 import { KAPEDOKO_BEAN_PIN_SRC, KAPEDOKO_MARK_SRC, isKapedokoMark } from '~/utils/logo'
 import { CUP_PIN_SVG as CUP_SVG, EVENT_PIN_SVG, LOCAL_PIN_SVG } from '~/utils/map-pins'
 import { cafeMarkerLabel, escapeHtml, isLocalCafe, pinLabel, standardPinIsDot } from '~/utils/marker-tier'
-import { isLowSpecDevice, LITE_MAP_PIN_LIMIT, LITE_TILE_OPTIONS } from '~/utils/map-performance'
+import { attachBasemap } from '~/utils/map-basemap'
+import { isLowSpecDevice, LITE_MAP_PIN_LIMIT } from '~/utils/map-performance'
 
 const COINCIDENT_THRESHOLD_M = 30
 const COINCIDENT_OFFSET_M = 45
@@ -52,7 +53,6 @@ const root = ref<HTMLElement | null>(null)
 const lite = ref(false)
 
 let map: LeafletMap | null = null
-let tileLayer: TileLayer | null = null
 let userMarker: Marker | null = null
 let accuracyCircle: Circle | null = null
 let radiusCircle: Circle | null = null
@@ -60,7 +60,6 @@ const cafeMarkers = new Map<string, Marker>()
 const cafeMarkerKey = new Map<string, string>()
 const eventMarkers = new Map<string, Marker>()
 const eventMarkerKey = new Map<string, string>()
-let tilesSettled = false
 let sizeTimer: ReturnType<typeof window.setInterval> | null = null
 
 const prefersReducedMotion = () =>
@@ -469,7 +468,6 @@ const destroy = () => {
   if (!map) return
   map.remove()
   map = null
-  tileLayer = null
   userMarker = null
   accuracyCircle = null
   radiusCircle = null
@@ -483,7 +481,6 @@ const init = () => {
   if (!root.value) return
 
   destroy()
-  tilesSettled = false
   lite.value = isLowSpecDevice()
   const animate = !prefersReducedMotion() && !lite.value
 
@@ -498,32 +495,16 @@ const init = () => {
   map.attributionControl?.setPrefix('')
   map.setView([props.center.lat, props.center.lng], 16)
 
-  tileLayer = L.tileLayer(config.public.mapTiles.url, {
-    attribution: config.public.mapTiles.attribution,
-    maxZoom: 19,
-    ...(lite.value ? LITE_TILE_OPTIONS : {}),
+  attachBasemap(map, config.public.mapTiles, {
+    lite: lite.value,
+    timeoutMs: 14000,
+    errorGraceMs: 8000,
+    onReady: () => {
+      emit('tilesReady')
+      requestAnimationFrame(() => invalidate())
+    },
+    onError: () => emit('tilesError'),
   })
-
-  const markReady = () => {
-    if (tilesSettled) return
-    tilesSettled = true
-    emit('tilesReady')
-    requestAnimationFrame(() => invalidate())
-  }
-
-  tileLayer.on('load', markReady)
-  tileLayer.on('tileload', markReady)
-
-  tileLayer.on('tileerror', () => {
-    window.setTimeout(() => {
-      if (!tilesSettled) {
-        tilesSettled = true
-        emit('tilesError')
-      }
-    }, 8000)
-  })
-
-  tileLayer.addTo(map)
   syncUser()
   syncCafes()
   syncEvents()
@@ -548,13 +529,6 @@ const init = () => {
       sizeTimer = null
     }
   }, 1200)
-
-  window.setTimeout(() => {
-    if (!tilesSettled) {
-      tilesSettled = true
-      emit('tilesError')
-    }
-  }, 14000)
 }
 
 onMounted(() => {
@@ -645,10 +619,6 @@ defineExpose({
   max-height: none !important;
 }
 
-.kape-map :deep(.leaflet-tile-pane) {
-  filter: sepia(0.32) saturate(0.62) hue-rotate(-12deg) brightness(1.03);
-}
-
 .kape-map :deep(.leaflet-control-attribution) {
   max-width: min(72vw, 280px);
   margin: 0 12px 10px 0;
@@ -666,7 +636,8 @@ defineExpose({
 
 .kape-map :deep(.leaflet-bottom) {
   bottom: calc(env(safe-area-inset-bottom) + 132px);
-  z-index: 1;
+  /* Above Leaflet's map pane (400), or the basemap covers the required attribution. */
+  z-index: 401;
   pointer-events: auto;
 }
 
@@ -676,7 +647,7 @@ defineExpose({
 
 .kape-map :deep(.leaflet-marker-pane) {
   z-index: 600;
-  /* Keep markers off the tile-pane sepia/saturate filter so bean artwork stays true. */
+  /* Keep markers off the basemap tint so bean artwork stays true. */
   filter: none;
 }
 
@@ -908,10 +879,6 @@ defineExpose({
  * Lean profile for low-spec devices. Each selector repeats the specificity of
  * the rule it overrides, plus .is-lite, so it wins without !important.
  */
-.kape-map.is-lite :deep(.leaflet-tile-pane) {
-  filter: none;
-}
-
 .kape-map.is-lite :deep(.kd-cafe-pin__mark),
 .kape-map.is-lite :deep(.kd-cafe-pin.is-selected .kd-cafe-pin__mark),
 .kape-map.is-lite :deep(.kd-cafe-pin--promoted .kd-cafe-pin__mark),
